@@ -1,0 +1,2428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assembly Instruction Tracker</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%236366f1'/%3E%3Cg transform='translate(4,4) scale(0.9)' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2'/%3E%3Cpath d='M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2'/%3E%3Cpath d='M9 14l2 2l4 -4'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg0:#0e0f14;--bg1:#13151c;--bg2:#1a1d27;--bg3:#212533;--bg4:#2a2e40;
+--border:#ffffff0f;--border2:#ffffff18;--border3:#ffffff28;
+--text1:#f0f2ff;--text2:#9ba3c4;--text3:#5a6285;
+--green:#22c55e;--green-bg:#0d2016;--green-dim:#163a22;
+--red:#ef4444;--red-bg:#1f0808;--red-dim:#2e0f0f;
+--blue:#3b82f6;--blue-bg:#07122a;--blue-dim:#0d1e3e;
+--gold:#f5c518;--gold-bg:#1a1500;--gold-dim:#2a2200;
+--purple:#a855f7;--purple-bg:#1a0d2e;--purple-dim:#3b1f5e;
+--grey:#64748b;--accent:#6366f1;--accent2:#818cf8;
+/* amber kept for misc use */
+--amber:#f59e0b;--amber-bg:#1f1500;--amber-dim:#2e1f00;
+}
+[data-theme="light"]{
+--bg0:#f0f2f7;--bg1:#e8eaf3;--bg2:#ffffff;--bg3:#f5f6fc;--bg4:#ebedf6;
+--border:#0000000d;--border2:#00000018;--border3:#00000028;
+--text1:#0f1225;--text2:#4a5280;--text3:#8a94b8;
+--green:#16a34a;--green-bg:#e8fdf1;--green-dim:#d1f7e0;
+--red:#dc2626;--red-bg:#fff0f0;--red-dim:#fee2e2;
+--blue:#2563eb;--blue-bg:#eff6ff;--blue-dim:#dbeafe;
+--gold:#b8860b;--gold-bg:#fffef0;--gold-dim:#fef9c3;
+--purple:#9333ea;--purple-bg:#faf5ff;--purple-dim:#f3e8ff;
+--accent:#4f46e5;--accent2:#6366f1;
+}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg0);color:var(--text1);min-height:100vh;overflow-x:hidden;transition:background .3s,color .3s}
+.app-shell{display:flex;height:100vh;overflow:hidden}
+
+/* ── SIDEBAR ── */
+.sidebar{width:210px;min-width:210px;background:var(--bg1);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.main-area{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.topbar{height:54px;min-height:54px;background:var(--bg1);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;padding:0 18px}
+.content-area{flex:1;overflow-y:auto;padding:24px;background:var(--bg0)}
+.sidebar-logo{padding:15px 14px 12px;border-bottom:1px solid var(--border)}
+.logo-mark{display:flex;align-items:center;gap:9px}
+.logo-icon{width:30px;height:30px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;flex-shrink:0}
+.logo-text{font-family:'Inter',sans-serif;font-weight:700;font-size:11px;color:var(--text1);line-height:1.3}
+.logo-sub{font-size:9px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.06em;text-transform:uppercase}
+.sidebar-nav{padding:10px 7px;flex:1;overflow-y:auto}
+.nav-lbl{font-size:9px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.1em;text-transform:uppercase;padding:8px 8px 4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .15s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;font-family:'Inter',sans-serif}
+.nav-item:hover{background:var(--bg3);color:var(--text1)}
+.nav-item.active{background:var(--accent);color:#fff}
+.nav-item.active i{color:#fff!important}
+.nav-item i{font-size:15px;color:var(--text3);flex-shrink:0}
+/* collapsible parent */
+.nav-parent{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;cursor:pointer;color:var(--text2);font-size:13px;font-weight:500;transition:all .15s;margin-bottom:2px;border:none;background:none;width:100%;text-align:left;font-family:'Inter',sans-serif}
+.nav-parent:hover{background:var(--bg3);color:var(--text1)}
+.nav-parent.open{color:var(--text1)}
+.nav-parent i.main-icon{font-size:15px;color:var(--text3);flex-shrink:0}
+.nav-chevron{margin-left:auto;font-size:12px;color:var(--text3);transition:transform .2s}
+.nav-parent.open .nav-chevron{transform:rotate(90deg)}
+.nav-children{padding-left:12px;overflow:hidden;max-height:0;transition:max-height .25s ease}
+.nav-children.open{max-height:400px}
+.nav-sub{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:7px;cursor:pointer;color:var(--text3);font-size:12px;font-weight:500;transition:all .15s;margin-bottom:1px;border:none;background:none;width:100%;text-align:left;font-family:'Inter',sans-serif}
+.nav-sub:hover{background:var(--bg3);color:var(--text2)}
+.nav-sub.active{background:var(--bg3);color:var(--text1);font-weight:600}
+.nav-sub i{font-size:13px;color:var(--text3);flex-shrink:0}
+.nav-sub.active i{color:var(--accent2)}
+
+/* SYNC */
+.sync-bar{display:flex;align-items:center;gap:6px;padding:6px 10px;margin:6px 7px 0;border-radius:8px;background:var(--bg3);border:1px solid var(--border)}
+.sync-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.sync-dot.ok{background:var(--green)}
+.sync-dot.busy{background:var(--amber);animation:pulse 1s infinite}
+.sync-dot.err{background:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.sync-text{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* TOPBAR */
+.search-bar{flex:1;max-width:380px;display:flex;align-items:center;gap:8px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:0 11px;height:34px;transition:border .15s}
+.search-bar:focus-within{border-color:var(--accent)}
+.search-bar input{background:none;border:none;outline:none;color:var(--text1);font-size:13px;flex:1;font-family:'Inter',sans-serif}
+.search-bar input::placeholder{color:var(--text3)}
+.topbar-right{display:flex;align-items:center;gap:7px;margin-left:auto}
+.toggle-track{width:42px;height:22px;background:var(--bg4);border:1px solid var(--border2);border-radius:11px;position:relative;cursor:pointer;flex-shrink:0}
+.toggle-thumb{width:16px;height:16px;background:var(--accent);border-radius:50%;position:absolute;top:2px;left:2px;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+[data-theme="light"] .toggle-thumb{transform:translateX(20px)}
+.export-wrap{position:relative}
+.export-menu{position:absolute;top:calc(100%+6px);right:0;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:4px;min-width:200px;z-index:50;display:none;box-shadow:0 8px 24px #00000060}
+.export-menu.open{display:block}
+.export-opt{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:7px;font-size:12px;color:var(--text2);cursor:pointer;transition:all .12s;border:none;background:none;width:100%;text-align:left;font-family:'Inter',sans-serif}
+.export-opt:hover{background:var(--bg3);color:var(--text1)}
+.export-opt i{font-size:15px;color:var(--text3)}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;font-family:'Inter',sans-serif;white-space:nowrap}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover:not(:disabled){background:var(--accent2)}
+.btn-ghost{background:var(--bg2);color:var(--text2);border:1px solid var(--border2)}.btn-ghost:hover:not(:disabled){border-color:var(--border3);color:var(--text1)}
+.btn-sm{padding:5px 10px;font-size:11px}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600;font-family:'DM Mono',monospace;white-space:nowrap}
+.b-green{background:var(--green-bg);color:var(--green);border:1px solid var(--green-dim)}
+.b-red{background:var(--red-bg);color:var(--red);border:1px solid var(--red-dim)}
+.b-blue{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-dim)}
+.b-purple{background:#1a0d2e;color:#c084fc;border:1px solid #3b1f5e}
+.b-grey{background:var(--bg3);color:var(--text3);border:1px solid var(--border2)}
+
+/* METRICS */
+.metrics-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:22px}
+.metric-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden;transition:border .2s,transform .15s}
+.metric-card:hover{border-color:var(--border3);transform:translateY(-1px)}
+.metric-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.mc-accent::before{background:var(--accent)}.mc-grey::before{background:var(--grey)}
+.mc-red::before{background:var(--red)}.mc-blue::before{background:var(--blue)}
+.mc-green::before{background:var(--green)}.mc-gold::before{background:var(--gold)}
+.metric-val{font-family:'Inter',sans-serif;font-size:28px;font-weight:700;color:var(--text1);line-height:1}
+.metric-label{font-size:10px;color:var(--text3);margin-top:5px;font-family:'DM Mono',monospace;letter-spacing:.05em;text-transform:uppercase}
+.metric-icon{position:absolute;top:13px;right:13px;font-size:18px;color:var(--border3)}
+
+/* RINGS */
+.rings-strip{display:grid;gap:10px;margin-bottom:22px}
+.ring-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;align-items:center;gap:14px;cursor:pointer;transition:all .2s}
+.ring-card:hover{border-color:var(--border3);transform:translateY(-1px)}
+.ring-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.ring-label{position:absolute;font-family:'Inter',sans-serif;font-weight:700;text-align:center;line-height:1.1}
+.ring-info{flex:1;min-width:0}
+.ring-name{font-family:'Inter',sans-serif;font-weight:700;font-size:14px;color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ring-sub{font-size:11px;color:var(--text3);margin-top:1px;font-family:'DM Mono',monospace}
+.ring-mini-stats{display:flex;gap:8px;margin-top:5px;flex-wrap:wrap}
+.rms{font-size:10px;font-family:'DM Mono',monospace}
+
+/* TABLE */
+.filter-select{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text2);font-size:12px;padding:6px 10px;outline:none;cursor:pointer;font-family:'Inter',sans-serif}
+.filter-select:focus{border-color:var(--accent)}
+.table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:auto}
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{background:var(--bg3);color:var(--text3);font-family:'DM Mono',monospace;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;padding:10px 14px;text-align:left;border-bottom:1px solid var(--border2);position:sticky;top:0;white-space:nowrap}
+.data-table th.sortable{cursor:pointer;user-select:none}
+.data-table th.sortable:hover{color:var(--text1)}
+.data-table td{padding:12px 14px;border-bottom:1px solid var(--border);color:var(--text2);vertical-align:middle}
+.data-table tbody tr:hover td{background:var(--bg3);color:var(--text1);cursor:pointer}
+.data-table tbody tr:last-child td{border-bottom:none}
+.sup-avatar{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif;font-weight:700;font-size:11px;flex-shrink:0;border:1px solid transparent}
+.prog-wrap{display:flex;align-items:center;gap:8px}
+.prog-track{flex:1;height:6px;background:var(--bg4);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;transition:width .5s ease}
+.prog-pct{font-size:11px;font-family:'DM Mono',monospace;width:32px;flex-shrink:0}
+.count-chip{display:inline-block;min-width:24px;text-align:center;padding:2px 7px;border-radius:4px;font-size:11px;font-family:'DM Mono',monospace;background:var(--bg4);color:var(--text2)}
+
+/* VIEWS */
+.view-section{display:none}.view-section.active{display:block}
+.page-title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.page-title{font-family:'Inter',sans-serif;font-size:22px;font-weight:800;color:var(--text1)}
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sec-title{font-family:'Inter',sans-serif;font-weight:700;font-size:15px;color:var(--text1)}
+.sec-sub{font-size:11px;color:var(--text3);margin-top:1px}
+
+/* SUPPLIER DETAIL */
+.sup-header{background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:22px 24px;margin-bottom:18px}
+.sup-header-top{display:flex;align-items:flex-start;gap:16px}
+.sup-avatar-lg{width:52px;height:52px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'Inter',sans-serif;font-weight:800;font-size:17px;flex-shrink:0}
+.sup-meta{font-size:12px;color:var(--text3);display:flex;flex-wrap:wrap;gap:12px;margin-top:5px}
+.sup-meta span{display:flex;align-items:center;gap:4px}
+.sup-stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.stat-mini{text-align:center;background:var(--bg3);border-radius:8px;padding:10px}
+.stat-mini-val{font-family:'Inter',sans-serif;font-size:20px;font-weight:700;color:var(--text1)}
+.stat-mini-lbl{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+
+/* AI TABLE */
+.ai-table-wrap{background:var(--bg2);border:1px solid var(--border);border-radius:12px;overflow:auto}
+.ai-table{width:100%;border-collapse:collapse;font-size:12px}
+.ai-table th{background:var(--bg3);color:var(--text3);font-family:'DM Mono',monospace;font-size:9px;letter-spacing:.06em;text-transform:uppercase;padding:9px 12px;text-align:left;border-bottom:1px solid var(--border2);white-space:nowrap;position:sticky;top:0;z-index:1}
+.ai-table td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--text2);white-space:nowrap;vertical-align:middle}
+.ai-table tbody tr:last-child td{border-bottom:none}
+.ai-table tbody tr:hover td{background:var(--bg3);cursor:pointer}
+.range-tag{font-size:11px;color:var(--accent2);background:var(--bg4);padding:1px 7px;border-radius:4px;border:1px solid var(--border2);font-family:'DM Mono',monospace}
+
+/* AI OVERVIEW GLOBAL TABLE */
+.ai-global-filters{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+
+/* SIDE PANEL */
+.panel-overlay{position:fixed;inset:0;background:#00000070;z-index:100;display:none;backdrop-filter:blur(2px)}
+.panel-overlay.open{display:flex;align-items:flex-start;justify-content:flex-end}
+.side-panel{width:660px;max-width:96vw;height:100vh;background:var(--bg1);border-left:1px solid var(--border2);overflow-y:auto;transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+.panel-overlay.open .side-panel{transform:translateX(0)}
+.panel-hdr{padding:20px 24px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--bg1);z-index:2;display:flex;align-items:flex-start;justify-content:space-between}
+.panel-body{padding:22px 24px}
+.tabs{display:flex;gap:2px;background:var(--bg3);border-radius:10px;padding:3px;margin-bottom:18px}
+.tab{flex:1;padding:7px 8px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;text-align:center;color:var(--text3);transition:all .15s;border:none;background:none;font-family:'Inter',sans-serif}
+.tab.active{background:var(--bg1);color:var(--text1)}
+
+/* TIMELINE */
+.tl-item{display:flex;gap:12px;margin-bottom:14px}
+.tl-line{display:flex;flex-direction:column;align-items:center}
+.tl-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);flex-shrink:0;margin-top:4px}
+.tl-connector{width:1px;flex:1;background:var(--border2);min-height:16px;margin:3px 0}
+.tl-content{flex:1;padding-bottom:6px}
+.tl-action{font-size:14px;color:var(--text1);line-height:1.5}
+.tl-meta{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:3px}
+
+/* FILES */
+.file-item{display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--bg3);border-radius:8px;margin-bottom:6px;border:1px solid var(--border)}
+.file-icon{width:32px;height:32px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0}
+.fi-pdf{background:#1f0a0a;color:#f87171}.fi-doc{background:#071a2e;color:#60a5fa}.fi-img{background:#0d2016;color:#4ade80}
+.file-label-pill{display:inline-block;font-size:10px;font-family:'DM Mono',monospace;padding:1px 7px;border-radius:3px;margin-left:6px}
+.fl-draft{background:var(--amber-bg);color:var(--amber)}.fl-approved{background:var(--green-bg);color:var(--green)}.fl-final{background:var(--blue-bg);color:var(--blue)}.fl-lsa{background:#1a0d2e;color:#c084fc;border:1px solid #3b1f5e}
+.score-pill{display:inline-flex;align-items:center;gap:3px;font-size:10px;font-family:'DM Mono',monospace;padding:1px 7px;border-radius:3px;margin-left:4px;background:var(--bg4);border:1px solid var(--border2);color:var(--text2)}
+.score-pill.high{background:var(--green-bg);color:var(--green);border-color:var(--green-dim)}
+.score-pill.mid{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-dim)}
+.score-pill.low{background:var(--red-bg);color:var(--red);border-color:var(--red-dim)}
+.drop-zone{margin-top:10px;background:var(--bg3);border:2px dashed var(--border3);border-radius:10px;padding:20px;text-align:center;cursor:pointer;transition:border .15s;position:relative}
+.drop-zone:hover{border-color:var(--accent)}
+.drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+
+/* CHECKLIST */
+.cl-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+.cl-item:last-child{border-bottom:none}
+.cl-label{flex:1;font-size:13px;color:var(--text2)}
+.cl-btns{display:flex;gap:5px}
+.cl-btn{padding:4px 14px;border-radius:5px;font-size:11px;font-family:'DM Mono',monospace;cursor:pointer;border:1px solid var(--border2);background:var(--bg3);color:var(--text3);transition:all .15s;font-weight:500}
+.cl-btn:hover{border-color:var(--border3)}
+.cl-btn.sel-pass{background:var(--green-bg);color:var(--green);border-color:var(--green-dim)}
+.cl-btn.sel-fail{background:var(--red-bg);color:var(--red);border-color:var(--red-dim)}
+.score-submit-bar{background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:14px;margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+/* CHASE PANEL */
+.chase-item{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;transition:border .15s}
+.chase-item.sent{border-color:var(--green-dim);background:var(--green-bg)}
+.chase-item.sent .chase-desc{text-decoration:line-through;color:var(--text3)}
+.chase-tick{width:20px;height:20px;border-radius:5px;border:2px solid var(--border3)!important;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:all .15s;box-sizing:border-box;outline:none}
+.chase-tick.checked{background:var(--green);border-color:var(--green)}
+.chase-tick:hover:not(.checked){border-color:var(--green)}
+
+/* ANALYTICS */
+.analytics-filter{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:20px}
+.chart-title{font-family:'Inter',sans-serif;font-size:14px;font-weight:700;color:var(--text1);margin-bottom:3px}
+.chart-sub{font-size:11px;color:var(--text3);margin-bottom:16px}
+.bar-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.bar-label{font-size:11px;color:var(--text2);width:130px;flex-shrink:0;font-family:'DM Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{flex:1;height:10px;background:var(--bg4);border-radius:5px;overflow:hidden}
+.bar-fill{height:100%;border-radius:5px;transition:width .6s ease}
+.bar-val{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;width:34px;text-align:right}
+.pie-wrap{display:flex;align-items:center;gap:20px}
+.pie-legend{flex:1;min-width:0}
+.leg-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:12px;color:var(--text2)}
+.leg-dot{width:10px;height:10px;border-radius:3px;flex-shrink:0}
+
+/* MODALS */
+.modal-overlay{position:fixed;inset:0;background:#00000088;z-index:200;display:none;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--bg1);border:1px solid var(--border2);border-radius:14px;width:520px;max-width:95vw;padding:24px;box-shadow:0 20px 60px #00000080;max-height:90vh;overflow-y:auto}
+.modal-title{font-family:'Inter',sans-serif;font-size:15px;font-weight:700;color:var(--text1);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.field-group{display:flex;flex-direction:column;gap:4px}
+.field-group.full{grid-column:span 2}
+.field-lbl{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;letter-spacing:.05em;text-transform:uppercase}
+.field-input{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text1);font-size:12px;padding:8px 10px;outline:none;font-family:'Inter',sans-serif;width:100%}
+.field-input:focus{border-color:var(--accent)}
+.field-select{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;color:var(--text2);font-size:12px;padding:8px 10px;outline:none;font-family:'Inter',sans-serif;width:100%}
+
+/* LOADING */
+.loading-overlay{position:fixed;inset:0;background:#0e0f14ee;z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.loading-overlay.hidden{display:none}
+.spinner{width:36px;height:36px;border:3px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-family:'DM Mono',monospace;font-size:13px;color:var(--text3)}
+
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:11px 16px;font-size:13px;color:var(--text1);z-index:999;box-shadow:0 6px 20px #0006;transform:translateY(70px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);display:flex;align-items:center;gap:8px;max-width:300px}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.err{border-color:#ef444466;background:#1f0808}
+.refresh-spin{animation:spin .7s linear infinite}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.fadein{animation:fadein .22s ease both}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--border3);border-radius:4px}
+::-webkit-scrollbar-track{background:transparent}
+svg text{font-family:'Inter',sans-serif}
+</style>
+</head>
+<body>
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">Connecting to database…</div>
+</div>
+
+<div class="app-shell">
+<!-- ── SIDEBAR ── -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <div class="logo-icon"><i class="ti ti-clipboard-check"></i></div>
+      <div>
+        <div class="logo-text">Assembly Instruction Tracker</div>
+        <div class="logo-sub">AI Rollout</div>
+      </div>
+    </div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-lbl">Navigation</div>
+    <!-- Supplier Overview -->
+    <button class="nav-item active" id="nav-overview" onclick="showView('overview')">
+      <i class="ti ti-building-factory"></i> Supplier Overview
+    </button>
+    <!-- AI Overview collapsible -->
+    <button class="nav-parent" id="nav-parent-ai" onclick="toggleAINav()">
+      <i class="ti ti-files main-icon"></i>
+      <span style="flex:1">AI Overview</span>
+      <i class="ti ti-chevron-right nav-chevron" id="ai-nav-chevron"></i>
+    </button>
+    <div class="nav-children" id="ai-nav-children">
+      <button class="nav-sub" id="nav-sub-all" onclick="showAIView('all')">
+        <i class="ti ti-list"></i> View All AIs
+      </button>
+      <!-- Awaiting Draft collapsible -->
+      <button class="nav-sub" id="nav-sub-awaiting" onclick="toggleAwaitingNav()" style="display:flex;align-items:center;width:100%">
+        <i class="ti ti-clock"></i> <span style="flex:1">Awaiting Draft</span>
+        <i class="ti ti-chevron-right" id="awaiting-chevron" style="font-size:11px;transition:transform .2s;color:var(--text3)"></i>
+      </button>
+      <div id="awaiting-sub-children" style="padding-left:10px;overflow:hidden;max-height:0;transition:max-height .2s ease">
+        <button class="nav-sub" id="nav-sub-awaiting-d1" onclick="showAIView('awaiting-d1')" style="font-size:11px;padding:5px 8px">
+          <i class="ti ti-file" style="font-size:12px"></i> 1st Draft
+        </button>
+        <button class="nav-sub" id="nav-sub-awaiting-d2" onclick="showAIView('awaiting-d2')" style="font-size:11px;padding:5px 8px">
+          <i class="ti ti-file" style="font-size:12px"></i> 2nd Draft
+        </button>
+        <button class="nav-sub" id="nav-sub-awaiting-d3" onclick="showAIView('awaiting-d3')" style="font-size:11px;padding:5px 8px">
+          <i class="ti ti-file" style="font-size:12px"></i> 3rd Draft
+        </button>
+        <button class="nav-sub" id="nav-sub-awaiting-d4" onclick="showAIView('awaiting-d4')" style="font-size:11px;padding:5px 8px">
+          <i class="ti ti-file" style="font-size:12px"></i> 4th Draft+
+        </button>
+      </div>
+      <button class="nav-sub" id="nav-sub-review" onclick="showAIView('review')">
+        <i class="ti ti-eye"></i> Pending Review
+      </button>
+      <button class="nav-sub" id="nav-sub-completed" onclick="showAIView('completed')">
+        <i class="ti ti-circle-check"></i> Completed
+      </button>
+    </div>
+    <!-- Analytics -->
+    <button class="nav-item" id="nav-analytics" onclick="showView('analytics')" style="margin-top:2px">
+      <i class="ti ti-chart-bar"></i> Analytics
+    </button>
+  </div>
+  <div class="sync-bar">
+    <div class="sync-dot ok" id="sync-dot"></div>
+    <span class="sync-text" id="sync-text">Connected</span>
+  </div>
+  <div style="padding:6px 10px 10px">
+    <div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace">Last sync: <span id="last-sync-time">—</span></div>
+  </div>
+</nav>
+
+<!-- ── MAIN ── -->
+<div class="main-area">
+  <header class="topbar">
+    <div class="search-bar">
+      <i class="ti ti-search" style="color:var(--text3);font-size:14px"></i>
+      <input type="text" placeholder="Search supplier, product, range…" id="global-search" oninput="handleSearch(this.value)">
+    </div>
+    <div class="topbar-right">
+      <button class="btn btn-ghost btn-sm" id="refresh-btn" onclick="manualRefresh()">
+        <i class="ti ti-refresh" id="refresh-icon"></i> Refresh
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="openHubModal()" id="hub-btn" title="AI Hub folder">
+        <span class="sync-dot err" id="hub-dot"></span> AI Hub
+      </button>
+      <button class="btn btn-ghost btn-sm" onclick="openChasePanel()" id="chase-btn" style="position:relative">
+        <i class="ti ti-send"></i> Send Amendments
+        <span id="chase-count" style="display:none;position:absolute;top:-4px;right:-4px;background:var(--red);color:#fff;border-radius:50%;width:16px;height:16px;font-size:9px;font-family:'DM Mono',monospace;align-items:center;justify-content:center;font-weight:700">0</span>
+      </button>
+      <div class="export-wrap">
+        <button class="btn btn-ghost btn-sm" onclick="toggleExportMenu()" id="export-btn">
+          <i class="ti ti-download"></i> Export <i class="ti ti-chevron-down" style="font-size:10px"></i>
+        </button>
+        <div class="export-menu" id="export-menu">
+          <button class="export-opt" onclick="exportJSON()"><i class="ti ti-file-type-js"></i> Export JSON Backup</button>
+          <button class="export-opt" onclick="exportCSV()"><i class="ti ti-file-type-csv"></i> Export CSV</button>
+          <div style="height:1px;background:var(--border);margin:4px 0"></div>
+          <button class="export-opt" onclick="document.getElementById('import-file').click()"><i class="ti ti-upload"></i> Import JSON</button>
+          <div style="height:1px;background:var(--border);margin:4px 0"></div>
+          <button class="export-opt" onclick="seedDemoData()" style="color:var(--accent2)"><i class="ti ti-database-import"></i> Seed Demo Data</button>
+        </div>
+      </div>
+      <div class="toggle-track" onclick="toggleTheme()"><div class="toggle-thumb"></div></div>
+    </div>
+  </header>
+
+  <div class="content-area">
+
+    <!-- ══ SUPPLIER OVERVIEW ══ -->
+    <div class="view-section active" id="view-overview">
+      <div class="page-title-row fadein">
+        <div class="page-title">Assembly Instruction Tracker</div>
+        <div id="refresh-indicator" style="display:none;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;display:flex;align-items:center;gap:5px">
+          <i class="ti ti-refresh refresh-spin" style="font-size:12px"></i> Refreshing…
+        </div>
+      </div>
+      <div class="metrics-grid fadein" id="metrics-grid"></div>
+      <div class="sec-hdr fadein">
+        <div><div class="sec-title">Supplier Progress</div><div class="sec-sub">Drag any card to reorder</div></div>
+      </div>
+      <div id="rings-strip" class="fadein" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:24px"></div>
+      <div class="sec-hdr fadein">
+        <div><div class="sec-title">All Suppliers</div><div class="sec-sub" id="sup-count-lbl"></div></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <select class="filter-select" id="sort-select" onchange="renderSuppliers()">
+            <option value="name">Name (A–Z)</option>
+            <option value="progress-desc">Highest Progress</option>
+            <option value="progress-asc">Least Progress</option>
+            <option value="awaiting">Most Awaiting Draft</option>
+            <option value="review">Most Pending Review</option>
+            <option value="completed">Most Completed</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="openModal('modal-add-sup')"><i class="ti ti-plus"></i> Add Supplier</button>
+        </div>
+      </div>
+      <div class="table-wrap fadein">
+        <table class="data-table" id="sup-table">
+          <thead><tr>
+            <th>Supplier</th>
+            <th class="sortable" onclick="setSortCol('awaiting')">Awaiting Draft <span id="sort-awaiting"></span></th>
+            <th class="sortable" onclick="setSortCol('review')">Pending Review <span id="sort-review"></span></th>
+            <th class="sortable" onclick="setSortCol('completed')">Completed <span id="sort-completed"></span></th>
+            <th>Total AIs</th>
+            <th>Progress</th>
+            <th style="width:36px"></th>
+          </tr></thead>
+          <tbody id="sup-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ SUPPLIER DETAIL ══ -->
+    <div class="view-section" id="view-detail">
+      <button class="btn btn-ghost btn-sm" onclick="showView('overview')" style="margin-bottom:14px">
+        <i class="ti ti-arrow-left"></i> Back to Supplier Overview
+      </button>
+      <div id="detail-content"></div>
+    </div>
+
+    <!-- ══ AI OVERVIEW (global) ══ -->
+    <div class="view-section" id="view-ai-overview">
+      <div class="page-title-row fadein">
+        <div class="page-title" id="ai-ov-title">All Assembly Instructions</div>
+      </div>
+      <div class="ai-global-filters fadein">
+        <div style="display:flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:0 10px;height:32px;flex:1;max-width:280px">
+          <i class="ti ti-search" style="color:var(--text3);font-size:13px"></i>
+          <input type="text" id="ai-global-search" placeholder="Search description or range…" oninput="renderGlobalAIs()"
+            style="background:none;border:none;outline:none;color:var(--text1);font-size:12px;flex:1;font-family:'Inter',sans-serif">
+        </div>
+        <select class="filter-select" id="ai-global-supplier" onchange="renderGlobalAIs()">
+          <option value="">All Suppliers</option>
+        </select>
+        <select class="filter-select" id="ai-global-range" onchange="renderGlobalAIs()">
+          <option value="">All Ranges</option>
+        </select>
+        <select class="filter-select" id="ai-global-sort" onchange="renderGlobalAIs()">
+          <option value="default">Sort: Default</option>
+          <option value="desc-az">Description A–Z</option>
+          <option value="range-az">Range A–Z</option>
+          <option value="supplier-az">Supplier A–Z</option>
+          <option value="status">Status</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="clearGlobalFilters()"><i class="ti ti-x" style="font-size:11px"></i> Clear</button>
+        <span style="margin-left:auto;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace" id="ai-global-count"></span>
+      </div>
+      <div class="ai-table-wrap fadein">
+        <table class="ai-table">
+          <thead><tr>
+            <th>Description</th><th>Range</th><th>Supplier</th><th>Status</th><th>Version</th><th>Last Action</th><th style="width:36px"></th>
+          </tr></thead>
+          <tbody id="ai-global-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ══ ANALYTICS ══ -->
+    <div class="view-section" id="view-analytics">
+      <div class="page-title-row">
+        <div class="page-title">Analytics & Reporting</div>
+        <button class="btn btn-ghost btn-sm" onclick="showView('overview')"><i class="ti ti-arrow-left"></i> Back</button>
+      </div>
+      <div id="analytics-content"></div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- CHASE PANEL -->
+<div class="panel-overlay" id="chase-panel-overlay" onclick="if(event.target===this)closeChasePanel()">
+  <div class="side-panel" id="chase-side-panel">
+    <div class="panel-hdr">
+      <div style="flex:1">
+        <div style="font-family:'Inter',sans-serif;font-size:17px;font-weight:700;color:var(--text1);margin-bottom:2px">
+          <i class="ti ti-send" style="margin-right:8px;color:var(--amber)"></i>Send Amendments List
+        </div>
+        <div style="font-size:12px;color:var(--text3)">AIs with LS Amendment — Send Amendments to Factory</div>
+      </div>
+      <button class="btn btn-ghost" style="padding:5px 10px;flex-shrink:0;margin-left:8px" onclick="closeChasePanel()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="panel-body">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
+        <div style="font-size:11px;color:var(--text3)" id="chase-summary"></div>
+        <button class="btn btn-ghost btn-sm" onclick="markAllChaseSent()"><i class="ti ti-checks"></i> Mark All Sent</button>
+      </div>
+      <div id="chase-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- AI SIDE PANEL -->
+<div class="panel-overlay" id="ai-panel-overlay" onclick="closePanelBg(event)">
+  <div class="side-panel">
+    <div class="panel-hdr" id="panel-hdr"></div>
+    <div class="panel-body" id="panel-body"></div>
+  </div>
+</div>
+
+<!-- ADD SUPPLIER -->
+<div class="modal-overlay" id="modal-add-sup">
+  <div class="modal-box">
+    <div class="modal-title"><i class="ti ti-building-factory" style="color:var(--accent)"></i> Add New Supplier</div>
+    <div class="field-row">
+      <div class="field-group"><span class="field-lbl">Supplier Name *</span><input type="text" id="ns-name" class="field-input" placeholder="e.g. Acme Furniture Co."></div>
+      <div class="field-group"><span class="field-lbl">Country *</span><input type="text" id="ns-country" class="field-input" placeholder="e.g. China"></div>
+      <div class="field-group"><span class="field-lbl">Main Contact</span><input type="text" id="ns-contact" class="field-input" placeholder="Full name"></div>
+      <div class="field-group"><span class="field-lbl">Email</span><input type="text" id="ns-email" class="field-input" placeholder="contact@supplier.com"></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-sup')">Cancel</button>
+      <button class="btn btn-primary" id="save-sup-btn" onclick="saveNewSupplier()"><i class="ti ti-check"></i> Add Supplier</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT SUPPLIER -->
+<div class="modal-overlay" id="modal-edit-sup">
+  <div class="modal-box">
+    <div class="modal-title"><i class="ti ti-edit" style="color:var(--accent)"></i> Edit Supplier Info</div>
+    <div class="field-row">
+      <div class="field-group"><span class="field-lbl">Supplier Name</span><input type="text" id="es-name" class="field-input"></div>
+      <div class="field-group"><span class="field-lbl">Country</span><input type="text" id="es-country" class="field-input"></div>
+      <div class="field-group"><span class="field-lbl">Main Contact</span><input type="text" id="es-contact" class="field-input"></div>
+      <div class="field-group"><span class="field-lbl">Email</span><input type="text" id="es-email" class="field-input"></div>
+      <div class="field-group"><span class="field-lbl">Last Contacted</span><input type="date" id="es-lastcontact" class="field-input"></div>
+      <div class="field-group full"><span class="field-lbl">Notes</span><input type="text" id="es-notes" class="field-input" placeholder="Internal notes…"></div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-edit-sup')">Cancel</button>
+      <button class="btn btn-primary" id="save-edit-btn" onclick="saveEditSupplier()"><i class="ti ti-check"></i> Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD AI -->
+<div class="modal-overlay" id="modal-add-ai">
+  <div class="modal-box">
+    <div class="modal-title"><i class="ti ti-file-plus" style="color:var(--accent)"></i> Add Assembly Instruction</div>
+    <div class="field-row">
+      <div class="field-group full"><span class="field-lbl">Description *</span><input type="text" id="na-desc" class="field-input" placeholder="e.g. 135CM CROXLEY RATTAN BED"></div>
+      <div class="field-group"><span class="field-lbl">Range</span><input type="text" id="na-range" class="field-input" placeholder="e.g. Croxley"></div>
+      <div class="field-group"><span class="field-lbl">Status</span>
+        <select id="na-status" class="field-select">
+          <option value="Awaiting 1st Draft">Awaiting 1st Draft</option>
+          <option value="Awaiting 2nd Draft">Awaiting 2nd Draft</option>
+          <option value="Awaiting 3rd Draft">Awaiting 3rd Draft</option>
+          <option value="Awaiting 4th Draft">Awaiting 4th Draft</option>
+          <option value="Awaiting 5th Draft">Awaiting 5th Draft</option>
+          <option value="Pending Review">Pending Review</option>
+          <option value="Completed">Completed</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-ai')">Cancel</button>
+      <button class="btn btn-primary" id="save-ai-btn" onclick="saveNewAI()"><i class="ti ti-check"></i> Add AI</button>
+    </div>
+  </div>
+</div>
+
+<!-- Score assignment modal -->
+<div class="modal-overlay" id="modal-score">
+  <div class="modal-box" style="width:420px">
+    <div class="modal-title"><i class="ti ti-award" style="color:var(--gold)"></i> Submit Checklist Score to File</div>
+    <p style="font-size:12px;color:var(--text3);margin-bottom:14px">Attach this checklist compliance score permanently to a file in the Files tab.</p>
+    <div id="score-modal-body"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-score')">Cancel</button>
+      <button class="btn btn-primary" id="score-submit-btn" onclick="doScoreSubmit()"><i class="ti ti-check"></i> Submit Score</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI HUB modal -->
+<div class="modal-overlay" id="modal-hub">
+  <div class="modal-box" style="width:480px">
+    <div class="modal-title"><i class="ti ti-folders" style="color:var(--accent)"></i> AI Hub folder</div>
+    <div id="hub-modal-body"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-hub')">Close</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)">
+<div class="toast" id="toast"><i id="toast-icon" class="ti" style="font-size:15px"></i><span id="toast-msg"></span></div>
+
+<script>
+/* ══ SUPABASE ══ */
+const SUPA_URL='https://yhwlkxlokkrzlaphavyq.supabase.co';
+const SUPA_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlod2xreGxva2tyemxhcGhhdnlxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzgxODA1NTUsImV4cCI6MjA5Mzc1NjU1NX0.Q2ZOwIn2fdP-FEw7zN-dJw-xa6VEdbUjbTjUiqlzoHY';
+const HDR={'Content-Type':'application/json','apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Prefer':'return=representation'};
+const sbGet=(t,p='')=>fetch(`${SUPA_URL}/rest/v1/${t}${p}`,{headers:HDR}).then(r=>{if(!r.ok)throw new Error(t+':'+r.status);return r.json()});
+const sbPost=(t,b)=>fetch(`${SUPA_URL}/rest/v1/${t}`,{method:'POST',headers:HDR,body:JSON.stringify(b)}).then(r=>{if(!r.ok)throw new Error(t+':'+r.status);return r.json()});
+const sbPatch=(t,id,b)=>fetch(`${SUPA_URL}/rest/v1/${t}?id=eq.${id}`,{method:'PATCH',headers:HDR,body:JSON.stringify(b)}).then(r=>{if(!r.ok)throw new Error(t+':'+r.status);return r.json()});
+const sbDel=(t,id)=>fetch(`${SUPA_URL}/rest/v1/${t}?id=eq.${id}`,{method:'DELETE',headers:HDR}).then(r=>{if(!r.ok)throw new Error(t+':'+r.status)});
+
+/* ══ SUPABASE STORAGE ══ */
+const BUCKET='ai-files';
+
+// Gets a signed upload URL from Supabase — bypasses RLS/anon key restrictions
+async function getSignedUploadURL(path){
+  const r=await fetch(`${SUPA_URL}/storage/v1/object/upload/sign/${BUCKET}/${path}`,{
+    method:'POST',
+    headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json'}
+  });
+  if(!r.ok){const t=await r.text();throw new Error('Signed URL failed ('+r.status+'): '+t);}
+  return r.json(); // returns {signedURL, token, path}
+}
+
+async function uploadFileToBucket(file, aiId){
+  const safeName=file.name.replace(/[^a-zA-Z0-9._\-()\s]/g,'_');
+  const path=`${aiId}/${Date.now()}_${safeName}`;
+
+  // 1. Try signed upload URL (works regardless of RLS)
+  try{
+    const {signedURL}=await getSignedUploadURL(path);
+    const up=await fetch(signedURL,{
+      method:'PUT',
+      headers:{'Content-Type':file.type||'application/octet-stream'},
+      body:file
+    });
+    if(!up.ok) throw new Error('PUT failed: '+up.status);
+    return path;
+  }catch(signedErr){
+    // 2. Fallback: direct POST with upsert (works if bucket is public)
+    const r=await fetch(`${SUPA_URL}/storage/v1/object/${BUCKET}/${path}`,{
+      method:'POST',
+      headers:{
+        'apikey':SUPA_KEY,
+        'Authorization':'Bearer '+SUPA_KEY,
+        'Content-Type':file.type||'application/octet-stream',
+        'x-upsert':'true'
+      },
+      body:file
+    });
+    if(!r.ok){
+      const errText=await r.text();
+      throw new Error('Upload failed ('+r.status+'). Make sure the "ai-files" bucket exists in Supabase Storage and is set to Public. Details: '+errText);
+    }
+    return path;
+  }
+}
+
+function getFileURL(path){
+  // Public URL — works when bucket is set to Public
+  return`${SUPA_URL}/storage/v1/object/public/${BUCKET}/${path}`;
+}
+
+/* ══ AI HUB — files live in the OneDrive-synced SharePoint folder ══ */
+const SP_SITE='https://birleafurniture.sharepoint.com';
+const HUB_ROOT='/Compliance/QC/AI/AI Hub';
+const HUB_NAME='AI Hub';
+const STAGE_DONE='Complete',STAGE_WIP='In-Progress';
+let hubHandle=null,hubReady=false,hubSupported=('showDirectoryPicker' in window);
+let _hubReconciling=false,_hubAgain=false,_hubQ=null,_hubMigrating=false;
+const recentUploads=new Map(); // fileId -> {file,t} — opens local copy while OneDrive syncs
+
+// IndexedDB keeps the folder handle between sessions
+function hubIdb(){return new Promise((res,rej)=>{const r=indexedDB.open('ai-tracker-hub',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function hubGet(k){const db=await hubIdb();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
+async function hubSet(k,v){const db=await hubIdb();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error);});}
+
+// Naming + paths
+const spClean=v=>{const t=String(v||'').replace(/[\x00-\x1f"*:<>?\/\\|#%]/g,'-').replace(/\s+/g,' ').trim().replace(/[.\s]+$/,'');return t.slice(0,100)||'Untitled';};
+const dirOf=p=>p.split('/').slice(0,-1).join('/');
+const baseOf=p=>p.split('/').pop();
+const encPath=p=>p.split('/').map(encodeURIComponent).join('/');
+function aiIsComplete(ai){
+  if(ai.status==='Completed')return true;
+  const fs=ai.files||[];const last=fs[fs.length-1];
+  return !!last&&(last.label==='approved'||last.label==='final');
+}
+function aiStage(ai){return aiIsComplete(ai)?STAGE_DONE:STAGE_WIP;}
+function aiRange(ai){const r=String(ai.range||'').trim();return(!r||r==='—'||r==='-')?'No Range':spClean(r);}
+function aiFolder(ai){return[aiStage(ai),aiRange(ai),spClean(ai.description)].join('/');}
+function spFileURL(rel){const u=SP_SITE+encPath(HUB_ROOT+'/'+rel);return/\.(docx?|xlsx?|pptx?)$/i.test(rel)?u+'?web=1':u;}
+function spFolderURL(rel){return SP_SITE+'/Compliance/Forms/AllItems.aspx?id='+encodeURIComponent(HUB_ROOT+(rel?'/'+rel:''));}
+
+// Folder helpers
+async function hubDir(rel,create){let d=hubHandle;for(const seg of rel.split('/').filter(Boolean))d=await d.getDirectoryHandle(seg,{create:!!create});return d;}
+async function hubTryDir(rel){try{return await hubDir(rel,false);}catch(e){return null;}}
+async function hubUniqueName(dir,name){
+  const dot=name.lastIndexOf('.');const stem=dot>0?name.slice(0,dot):name,ext=dot>0?name.slice(dot):'';
+  let n=name,i=2;
+  while(true){try{await dir.getFileHandle(n);}catch(e){if(e.name==='NotFoundError')return n;}n=`${stem} (${i++})${ext}`;}
+}
+async function hubWrite(dir,name,blob){const fh=await dir.getFileHandle(name,{create:true});const w=await fh.createWritable();await w.write(blob);await w.close();}
+// Copy a file into dest; if the same name + size is already there, treat as done (safe to re-run)
+async function hubCopyFile(file,name,dest){
+  try{const ex=await(await dest.getFileHandle(name)).getFile();if(ex.size===file.size)return name;}catch(e){}
+  const n=await hubUniqueName(dest,name);await hubWrite(dest,n,file);return n;
+}
+async function hubCopyDir(src,dest){
+  for await(const [name,h] of src.entries()){
+    if(h.kind==='file')await hubCopyFile(await h.getFile(),name,dest);
+    else await hubCopyDir(h,await dest.getDirectoryHandle(name,{create:true}));
+  }
+}
+async function hubRemoveIfEmpty(rel){
+  if(rel.split('/').filter(Boolean).length<2)return; // never remove stage folders
+  const d=await hubTryDir(rel);if(!d)return;
+  for await(const _ of d.keys())return;
+  const p=await hubTryDir(dirOf(rel));if(p)try{await p.removeEntry(baseOf(rel));}catch(e){}
+}
+
+// Connection
+function hubSetUI(){
+  const dot=document.getElementById('hub-dot');const btn=document.getElementById('hub-btn');if(!dot)return;
+  const st=!hubSupported?'err':hubReady?'ok':hubHandle?'busy':'err';
+  dot.className='sync-dot '+st;
+  btn.title=!hubSupported?'Folder access not supported in this browser':hubReady?'AI Hub connected':hubHandle?'Click to reconnect AI Hub':'Click to connect AI Hub';
+  if(CP.ai&&CP.tab==='files')renderTab();
+  if(document.getElementById('modal-hub')?.classList.contains('open'))renderHubModal();
+}
+async function hubRestore(){
+  if(!hubSupported){hubSetUI();return;}
+  try{hubHandle=await hubGet('root');}catch(e){hubHandle=null;}
+  if(hubHandle){try{hubReady=(await hubHandle.queryPermission({mode:'readwrite'}))==='granted';}catch(e){hubReady=false;}}
+  hubSetUI();
+}
+async function hubAfterConnect(){
+  try{await hubDir(STAGE_DONE,true);await hubDir(STAGE_WIP,true);}catch(e){}
+  hubSetUI();showToast('AI Hub connected','ti-folder-check');
+  hubQueueReconcile();
+}
+async function hubPick(){
+  try{
+    const h=await window.showDirectoryPicker({id:'ai-hub',mode:'readwrite'});
+    if(h.name!==HUB_NAME){showToast('Pick the "'+HUB_NAME+'" folder (you picked "'+h.name+'")','ti-alert-circle',true);return;}
+    hubHandle=h;await hubSet('root',h);hubReady=true;await hubAfterConnect();
+  }catch(e){if(e.name!=='AbortError')showToast('Folder error: '+e.message.slice(0,50),'ti-alert-circle',true);}
+}
+async function hubReconnect(){
+  if(!hubHandle)return hubPick();
+  try{hubReady=(await hubHandle.requestPermission({mode:'readwrite'}))==='granted';}catch(e){hubReady=false;}
+  if(hubReady)await hubAfterConnect();else hubSetUI();
+}
+
+// Upload
+async function uploadFileToHub(file,ai){
+  const folder=aiFolder(ai);const dir=await hubDir(folder,true);
+  const name=await hubUniqueName(dir,spClean(file.name));
+  await hubWrite(dir,name,file);
+  return folder+'/'+name;
+}
+
+// Open
+function findFileById(fid){
+  const inCP=CP.ai&&(CP.ai.files||[]).find(x=>x.id===fid);if(inCP)return inCP;
+  for(const s of DB.suppliers)for(const a of s.ais){const x=(a.files||[]).find(y=>y.id===fid);if(x)return x;}
+  return null;
+}
+function openAIFile(fid){
+  const f=findFileById(fid);if(!f)return;
+  const r=recentUploads.get(fid);
+  if(r&&Date.now()-r.t<120000&&/\.(pdf|png|jpe?g)$/i.test(f.name)){window.open(URL.createObjectURL(r.file),'_blank');return;}
+  if(f.sp_path){window.open(spFileURL(f.sp_path),'_blank');return;}
+  if(f.storage_path){window.open(getFileURL(f.storage_path),'_blank');return;}
+  showToast('No file attached','ti-alert-circle',true);
+}
+
+// Keep folders matching status/range/name — runs after loads and status changes
+function hubQueueReconcile(){if(!hubReady)return;clearTimeout(_hubQ);_hubQ=setTimeout(()=>hubReconcileAll(),600);}
+async function hubReconcileAll(){
+  if(!hubReady||_hubMigrating)return 0;
+  if(_hubReconciling){_hubAgain=true;return 0;}
+  _hubReconciling=true;let moved=0;const done=[];
+  try{
+    for(const s of DB.suppliers)for(const a of s.ais){
+      const want=aiFolder(a);
+      const wrong=(a.files||[]).filter(f=>f.sp_path&&dirOf(f.sp_path)!==want);
+      if(!wrong.length)continue;
+      try{const n=await hubMoveAI(a,want,wrong);if(n){moved+=n;done.push(a);}}
+      catch(e){console.error('AI Hub move failed:',a.description,e);}
+    }
+  }finally{_hubReconciling=false;}
+  if(done.length){
+    const one=done[0];
+    showToast(done.length===1?`${one.description.slice(0,30)} → ${aiStage(one)}`:`${done.length} AIs moved in AI Hub`,'ti-folder-share');
+    if(CP.ai&&CP.tab==='files')renderTab();
+  }
+  if(_hubAgain){_hubAgain=false;hubQueueReconcile();}
+  return moved;
+}
+async function hubMoveAI(ai,want,wrong){
+  const dest=await hubDir(want,true);let moved=0;
+  const groups={};wrong.forEach(f=>{(groups[dirOf(f.sp_path)]=groups[dirOf(f.sp_path)]||[]).push(f);});
+  for(const [oldRel,files] of Object.entries(groups)){
+    const src=await hubTryDir(oldRel);
+    // Another AI using the same folder? Then move only this AI's files, not the whole folder
+    const shared=DB.suppliers.some(s=>s.ais.some(o=>o!==ai&&(o.files||[]).some(f=>f.sp_path&&dirOf(f.sp_path)===oldRel)));
+    const newNames={};
+    if(src){
+      for(const f of files){
+        const nm=baseOf(f.sp_path);
+        try{const file=await(await src.getFileHandle(nm)).getFile();newNames[nm]=await hubCopyFile(file,nm,dest);}catch(e){if(e.name!=='NotFoundError')throw e;}
+      }
+      if(!shared){
+        // bring along anything else in the folder (e.g. files added directly in SharePoint)
+        for await(const [nm,h] of src.entries()){
+          if(nm in newNames)continue;
+          if(h.kind==='file')await hubCopyFile(await h.getFile(),nm,dest);
+          else await hubCopyDir(h,await dest.getDirectoryHandle(nm,{create:true}));
+        }
+        const parent=await hubTryDir(dirOf(oldRel));
+        if(parent)await parent.removeEntry(baseOf(oldRel),{recursive:true});
+      }else{
+        for(const nm of Object.keys(newNames))try{await src.removeEntry(nm);}catch(e){}
+      }
+      await hubRemoveIfEmpty(dirOf(oldRel));
+    }
+    for(const f of files){
+      const nm=baseOf(f.sp_path);
+      let finalName=newNames[nm];
+      if(!finalName){try{await dest.getFileHandle(nm);finalName=nm;}catch(e){continue;}} // not synced yet — retry next time
+      const np=want+'/'+finalName;
+      await sbPatch('ai_files',f.id,{sp_path:np});f.sp_path=np;moved++;
+    }
+  }
+  return moved;
+}
+
+// Supabase → AI Hub migration
+async function sbStorageDel(path){
+  try{
+    const r=await fetch(`${SUPA_URL}/storage/v1/object/${BUCKET}`,{method:'DELETE',headers:{'apikey':SUPA_KEY,'Authorization':'Bearer '+SUPA_KEY,'Content-Type':'application/json'},body:JSON.stringify({prefixes:[path]})});
+    if(!r.ok)return false;const j=await r.json();return Array.isArray(j)&&j.length>0;
+  }catch(e){return false;}
+}
+function hubCounts(){
+  let pending=0,cleanup=0;
+  DB.suppliers.forEach(s=>s.ais.forEach(a=>(a.files||[]).forEach(f=>{if(f.storage_path&&!f.sp_path)pending++;else if(f.storage_path&&f.sp_path)cleanup++;})));
+  return{pending,cleanup};
+}
+function hubProgress(msg){const el=document.getElementById('hub-progress');if(el)el.textContent=msg;}
+async function hubMigrate(){
+  if(!hubReady||_hubMigrating)return;
+  const list=[];DB.suppliers.forEach(s=>s.ais.forEach(a=>(a.files||[]).forEach(f=>{if(f.storage_path&&!f.sp_path)list.push({a,f});})));
+  if(!list.length){showToast('Nothing left to move','ti-check');return;}
+  if(!confirm(`Move ${list.length} file(s) from Supabase into AI Hub?\n\nEach file is copied into its product folder, then deleted from Supabase. Keep the tracker open until it finishes.`))return;
+  _hubMigrating=true;let ok=0,fail=0,delFail=0;
+  for(let i=0;i<list.length;i++){
+    const{a,f}=list[i];hubProgress(`Moving ${i+1} of ${list.length}: ${f.name}`);
+    try{
+      const r=await fetch(getFileURL(f.storage_path));if(!r.ok)throw new Error('download '+r.status);
+      const blob=await r.blob();
+      const folder=aiFolder(a);const dir=await hubDir(folder,true);
+      const name=await hubCopyFile(blob,spClean(f.name),dir);
+      const sp=folder+'/'+name;
+      await sbPatch('ai_files',f.id,{sp_path:sp});f.sp_path=sp;
+      if(await sbStorageDel(f.storage_path)){await sbPatch('ai_files',f.id,{storage_path:''});f.storage_path='';}else delFail++;
+      ok++;
+    }catch(e){fail++;console.error('Migrate failed:',f.name,e);}
+  }
+  _hubMigrating=false;
+  hubProgress(`Done — ${ok} moved`+(fail?`, ${fail} failed (see console)`:'')+(delFail?`, ${delFail} copied but not deleted from Supabase`:'')+'.');
+  showToast(`${ok} file(s) moved to AI Hub`,fail?'ti-alert-circle':'ti-check',!!fail);
+  renderHubModal(true);if(CP.ai&&CP.tab==='files')renderTab();
+}
+async function hubCleanupSupabase(){
+  const list=[];DB.suppliers.forEach(s=>s.ais.forEach(a=>(a.files||[]).forEach(f=>{if(f.storage_path&&f.sp_path)list.push(f);})));
+  let ok=0;
+  for(let i=0;i<list.length;i++){const f=list[i];hubProgress(`Deleting ${i+1} of ${list.length} from Supabase`);if(await sbStorageDel(f.storage_path)){await sbPatch('ai_files',f.id,{storage_path:''});f.storage_path='';ok++;}}
+  hubProgress(ok===list.length?`Deleted ${ok} from Supabase.`:`Deleted ${ok} of ${list.length}. Supabase is blocking deletes — empty the ai-files bucket from the Supabase dashboard instead.`);
+  renderHubModal(true);
+}
+
+function openHubModal(){renderHubModal();openModal('modal-hub');}
+function renderHubModal(keepProgress){
+  const el=document.getElementById('hub-modal-body');if(!el)return;
+  const prev=keepProgress?(document.getElementById('hub-progress')?.textContent||''):'';
+  const{pending,cleanup}=hubCounts();
+  const p='font-size:12px;color:var(--text3);margin-bottom:12px;line-height:1.5';
+  let h='';
+  if(!hubSupported){
+    h=`<p style="${p}">This browser can't save to folders. Open the tracker in Chrome from its file on your PC.</p>`;
+  }else if(!hubHandle){
+    h=`<p style="${p}">Connect the <strong>${HUB_NAME}</strong> folder in your synced Compliance library (QC › AI › ${HUB_NAME}). You only need to do this once on each PC.</p>
+       <button class="btn btn-primary" onclick="hubPick()"><i class="ti ti-folder-plus"></i> Choose ${HUB_NAME} folder</button>`;
+  }else if(!hubReady){
+    h=`<p style="${p}">Chrome needs your permission again to use the <strong>${HUB_NAME}</strong> folder this session.</p>
+       <div style="display:flex;gap:8px"><button class="btn btn-primary" onclick="hubReconnect()"><i class="ti ti-plug-connected"></i> Reconnect</button>
+       <button class="btn btn-ghost" onclick="hubPick()">Choose a different folder</button></div>`;
+  }else{
+    h=`<p style="${p}"><span style="color:var(--green);font-weight:600">Connected.</span> New uploads save into <em>${STAGE_WIP}</em> or <em>${STAGE_DONE}</em> › range › product, and move automatically when an AI is completed or reopened.</p>
+       <div style="display:flex;gap:8px;flex-wrap:wrap">
+         <a class="btn btn-ghost btn-sm" href="${spFolderURL('')}" target="_blank" style="text-decoration:none"><i class="ti ti-external-link"></i> Open in SharePoint</a>
+         <button class="btn btn-ghost btn-sm" onclick="hubReconcileAll().then(n=>{if(!n)showToast('All folders already in place','ti-check');})"><i class="ti ti-arrows-sort"></i> Tidy folders now</button>
+       </div>
+       <div style="border-top:1px solid var(--border2);margin-top:14px;padding-top:12px">
+         <div style="font-size:12px;color:var(--text1);font-weight:600;margin-bottom:4px">Files still in Supabase: ${pending}</div>
+         <p style="${p}">${pending?'Moves them into AI Hub and deletes them from Supabase storage.':'All tracked files are in AI Hub. Anything left in the Supabase bucket is untracked, so you can empty the <em>ai-files</em> bucket from the Supabase dashboard.'}</p>
+         ${pending?`<button class="btn btn-primary btn-sm" onclick="hubMigrate()"><i class="ti ti-cloud-download"></i> Move ${pending} file(s) to AI Hub</button>`:''}
+         ${cleanup?`<button class="btn btn-ghost btn-sm" onclick="hubCleanupSupabase()" style="margin-left:6px"><i class="ti ti-trash"></i> Retry Supabase delete (${cleanup})</button>`:''}
+       </div>`;
+  }
+  el.innerHTML=h+`<div id="hub-progress" style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:10px">${prev}</div>`;
+}
+
+/* ══ UTILS ══ */
+const COLORS=['#6366f1','#8b5cf6','#06b6d4','#10b981','#f59e0b','#3b82f6','#ec4899','#f97316','#14b8a6','#ef4444'];
+const avCol=n=>COLORS[n.charCodeAt(0)%COLORS.length];
+const initials=n=>n.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const today=()=>new Date().toISOString().slice(0,10);
+const htmlEsc=s=>(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmtDate=d=>{if(!d||d==='—')return'—';try{const p=d.slice(0,10).split('-');return`${p[2]}/${p[1]}/${p[0].slice(2)}`}catch{return d}};
+const nowTime=()=>new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+
+/* ══ STATE ══ */
+let DB={suppliers:[]};
+let currentView='overview';
+let currentAISubView='all';
+let editSupID=null;
+let addAISupID=null;
+let CP={ai:null,sup:null,tab:'overview'};
+let scoreTargetFileId=null;
+let isRefreshing=false;
+let sortCol='name';
+
+/* ══ SYNC STATUS ══ */
+function setSS(state,msg){document.getElementById('sync-dot').className='sync-dot '+state;document.getElementById('sync-text').textContent=msg;}
+
+/* ══ LOAD DATA ══ */
+async function loadFromSupabase(){
+  setSS('busy','Loading…');
+  try{
+    const[suppliers,ais,timelines,files,checklists]=await Promise.all([
+      sbGet('suppliers','?order=name.asc'),
+      sbGet('ais','?order=created_at.asc'),
+      sbGet('ai_timeline','?order=date.desc,created_at.desc'),
+      sbGet('ai_files','?order=created_at.asc'),
+      sbGet('ai_checklist','')
+    ]);
+    const aiMap={};
+    ais.forEach(a=>{aiMap[a.id]={id:a.id,supplier_id:a.supplier_id,sku:a.sku||'—',description:a.description,range:a.range,status:a.status,version:a.version,last_action:a.last_action,timeline:[],files:[],checklist:{}};});
+    timelines.forEach(t=>{if(aiMap[t.ai_id])aiMap[t.ai_id].timeline.push({id:t.id,action:t.action,date:t.date});});
+    files.forEach(f=>{if(aiMap[f.ai_id])aiMap[f.ai_id].files.push({id:f.id,name:f.name,type:f.type,size:f.size,date:f.date,label:f.label,storage_path:f.storage_path||'',sp_path:f.sp_path||'',score:f.score||null});});
+    checklists.forEach(c=>{if(aiMap[c.ai_id])aiMap[c.ai_id].checklist={id:c.id,layout:c.layout,branding:c.branding,hardware:c.hardware,assembly:c.assembly,warnings:c.warnings,formatting:c.formatting,translations:c.translations};});
+    DB.suppliers=suppliers.map(s=>({id:s.id,name:s.name,country:s.country,contact:s.contact,email:s.email,lastContacted:s.last_contacted,notes:s.notes,lastUpdate:s.last_update,ais:ais.filter(a=>a.supplier_id===s.id).map(a=>aiMap[a.id])}));
+    applySupOrder(); // keep for compatibility
+    initRingOrder(); // build/restore display order for rings
+    // Auto-correct statuses based on file labels for any AI in an awaiting state
+    await runAutoStatusAll();
+    updateChaseBadge();
+    hubQueueReconcile(); // move any AI folders whose status/range changed
+    setSS('ok','Connected');
+    document.getElementById('last-sync-time').textContent=nowTime();
+    return true;
+  }catch(e){setSS('err','Error');showToast('DB error: '+e.message.slice(0,50),'ti-alert-circle',true);return false;}
+}
+
+async function manualRefresh(){
+  if(isRefreshing)return;
+  isRefreshing=true;
+  const btn=document.getElementById('refresh-btn');const icon=document.getElementById('refresh-icon');
+  btn.disabled=true;icon.className='ti ti-refresh refresh-spin';
+  const ok=await loadFromSupabase();
+  if(ok){rerenderCurrentView();showToast('Data refreshed','ti-refresh');}
+  btn.disabled=false;icon.className='ti ti-refresh';isRefreshing=false;
+}
+
+function rerenderCurrentView(){
+  if(currentView==='overview')renderOverview();
+  else if(currentView==='ai-overview')renderGlobalAIs();
+  else if(currentView==='analytics')renderAnalytics();
+}
+
+let refreshInterval;
+function startAutoRefresh(){refreshInterval=setInterval(async()=>{if(!isRefreshing){const ok=await loadFromSupabase();if(ok){rerenderCurrentView();document.getElementById('last-sync-time').textContent=nowTime()+' (auto)';}}},60000);}
+
+/* ══ COMPUTED ══ */
+function supPct(s){if(!s.ais.length)return 0;return Math.round(s.ais.filter(a=>a.status==='Completed').length/s.ais.length*100);}
+function totals(){
+  let t={suppliers:DB.suppliers.length,ais:0,awaiting:0,review:0,completed:0};
+  DB.suppliers.forEach(s=>s.ais.forEach(a=>{t.ais++;if(AWAITING_STATUSES.includes(a.status))t.awaiting++;if(a.status==='Pending Review')t.review++;if(a.status==='Completed')t.completed++;}));
+  t.pct=t.ais?Math.round(t.completed/t.ais*100):0;return t;
+}
+/* ══ STATUS SYSTEM ══ */
+const ALL_STATUSES=[
+  'Awaiting 1st Draft','Awaiting 2nd Draft','Awaiting 3rd Draft',
+  'Awaiting 4th Draft','Awaiting 5th Draft',
+  'Send to Factory',
+  'Pending Review','Completed'
+];
+const AWAITING_STATUSES=ALL_STATUSES.filter(s=>s.startsWith('Awaiting'));
+
+function statusBadge(s){
+  if(s==='Completed')return'b-green';
+  if(s==='Pending Review')return'b-blue';
+  if(s==='Send to Factory')return'b-purple';
+  return'b-red';
+}
+
+// Compute what the status SHOULD be based on files present
+function computeStatusFromFiles(files){
+  const draftOrder=['d1','d2','d3','d4','d5'];
+  const nextDraftStatus={d1:'Awaiting 2nd Draft',d2:'Awaiting 3rd Draft',d3:'Awaiting 4th Draft',d4:'Awaiting 5th Draft',d5:'Awaiting 5th Draft'};
+  if(!files||!files.length) return 'Awaiting 1st Draft';
+  // Find highest numbered draft label anywhere in files
+  let highestDraft=null;
+  for(const k of [...draftOrder].reverse()){
+    if(files.some(f=>f.label===k)){highestDraft=k;break;}
+  }
+  const latestFile=files[files.length-1];
+  const latestLabel=latestFile?.label||'';
+  if(!highestDraft && latestLabel!=='lsa') return 'Awaiting 1st Draft';
+  // LSA as latest file → Send to Factory (amendment needs sending to supplier)
+  if(latestLabel==='lsa') return 'Send to Factory';
+  return null;
+}
+
+// Compute what status to set AFTER amendment is sent (when ticked in Send Amendments)
+function computeNextAwaitingFromFiles(files){
+  const draftOrder=['d1','d2','d3','d4','d5'];
+  const nextDraftStatus={d1:'Awaiting 2nd Draft',d2:'Awaiting 3rd Draft',d3:'Awaiting 4th Draft',d4:'Awaiting 5th Draft',d5:'Awaiting 5th Draft'};
+  let highestDraft=null;
+  for(const k of [...draftOrder].reverse()){
+    if((files||[]).some(f=>f.label===k)){highestDraft=k;break;}
+  }
+  if(!highestDraft) return 'Awaiting 2nd Draft';
+  return nextDraftStatus[highestDraft]||'Awaiting 5th Draft';
+}
+
+// Auto-update status when a file label changes
+async function autoUpdateStatusFromFiles(ai, sup){
+  const files=ai.files||[];
+  if(!files.length) return;
+  const latestFile=files[files.length-1];
+  const latestLabel=latestFile?.label||'';
+  if(latestLabel==='lsa'){
+    // Only set Send to Factory if coming from Pending Review or Completed
+    // Never overwrite Awaiting states or existing Send to Factory
+    if(ai.status==='Send to Factory') return;
+    if(AWAITING_STATUSES.includes(ai.status)) return;
+    if(wasAmendmentSentToSupplier(ai)) return;
+    await applyNewStatus(ai,sup,'Send to Factory','LS Amendment filed — awaiting send to factory');
+    return;
+  }
+  // Draft label (d1–d5) applied: if AI is Awaiting, auto-advance to Pending Review
+  const DRAFT_LABELS=['d1','d2','d3','d4','d5'];
+  if(DRAFT_LABELS.includes(latestLabel) && AWAITING_STATUSES.includes(ai.status)){
+    await applyNewStatus(ai,sup,'Pending Review','Draft labelled — status auto-advanced to Pending Review');
+    return;
+  }
+  // Label cleared on Send to Factory AI: if no LSA file remains, revert to Pending Review
+  if(latestLabel==='' && ai.status==='Send to Factory' && !wasAmendmentSentToSupplier(ai)){
+    const hasLSA=files.some(f=>f.label==='lsa');
+    if(!hasLSA){
+      await applyNewStatus(ai,sup,'Pending Review','LSA label removed — status reverted to Pending Review');
+      return;
+    }
+  }
+  if(!AWAITING_STATUSES.includes(ai.status)) return;
+  const computed=computeStatusFromFiles(files);
+  if(!computed||computed===ai.status) return;
+  await applyNewStatus(ai,sup,computed,'Status auto-updated based on files: '+computed);
+}
+
+async function applyNewStatus(ai, sup, newStatus, logMsg){
+  if(ai.status===newStatus) return;
+  try{
+    await sbPatch('ais',ai.id,{status:newStatus,last_action:today()});
+    ai.status=newStatus;ai.last_action=today();
+    const entry={ai_id:ai.id,action:logMsg||'Status updated to: '+newStatus,date:today()};
+    const res=await sbPost('ai_timeline',entry);
+    if(res&&res[0]) ai.timeline.unshift({id:res[0].id,action:entry.action,date:entry.date});
+    sup.lastUpdate=today();await sbPatch('suppliers',sup.id,{last_update:today()});
+    hubQueueReconcile();
+  }catch(e){console.error('Auto-status error:',e);}
+}
+
+const SENT_MARKER='✓ Amendment sent to supplier';
+
+function wasAmendmentSentToSupplier(ai){
+  return (ai.timeline||[]).some(t=>t.action&&t.action.startsWith(SENT_MARKER));
+}
+
+async function runAutoStatusAll(){
+  const promises=[];
+  DB.suppliers.forEach(sup=>{
+    sup.ais.forEach(ai=>{
+      const files=ai.files||[];
+      if(!files.length) return;
+      const latestFile=files[files.length-1];
+      const latestLabel=latestFile?.label||'';
+      if(latestLabel==='lsa'){
+        // Only auto-set Send to Factory if coming from Pending Review or Completed
+        // Never touch it if already Send to Factory or in an Awaiting state
+        if(ai.status==='Send to Factory') return;
+        if(AWAITING_STATUSES.includes(ai.status)) return;
+        if(wasAmendmentSentToSupplier(ai)) return;
+        promises.push(applyNewStatus(ai,sup,'Send to Factory','LS Amendment filed — awaiting send to factory'));
+        return;
+      }
+      // Draft label (d1–d5) on an Awaiting AI → Pending Review
+      const DRAFT_LABELS=['d1','d2','d3','d4','d5'];
+      if(DRAFT_LABELS.includes(latestLabel) && AWAITING_STATUSES.includes(ai.status)){
+        promises.push(applyNewStatus(ai,sup,'Pending Review','Draft labelled — status auto-corrected to Pending Review'));
+        return;
+      }
+      if(!AWAITING_STATUSES.includes(ai.status)) return;
+      const computed=computeStatusFromFiles(files);
+      if(computed && computed!==ai.status){
+        promises.push(applyNewStatus(ai,sup,computed,'Status auto-corrected based on files: '+computed));
+      }
+    });
+  });
+  if(promises.length) await Promise.all(promises);
+}
+
+// getDraftSuffix kept for backward compat
+function getDraftSuffix(ai){return'';}
+// Maps nav sub-view to matching status string(s)
+function statusForView(sub){
+  const m={
+    'awaiting':'awaiting-all',
+    'awaiting-all':null, // handled specially
+    'awaiting-d1':'Awaiting 1st Draft',
+    'awaiting-d2':'Awaiting 2nd Draft',
+    'awaiting-d3':'Awaiting 3rd Draft',
+    'awaiting-d4':'Awaiting 4th Draft',
+    'awaiting-d5':'Awaiting 5th Draft',
+    'review':'Pending Review',
+    'completed':'Completed'
+  };
+  return m[sub]!==undefined?m[sub]:null;
+}
+function draftKeyForView(sub){return null;} // no longer used
+function clPct(cl){
+  const KEYS=['layout','branding','hardware','assembly','warnings','formatting','translations'];
+  const vs=KEYS.map(k=>cl[k]).filter(v=>v);
+  if(!vs.length)return 0;
+  return Math.round(vs.filter(v=>v==='pass').length/vs.length*100);
+}
+
+/* ══ VIEWS ══ */
+function showView(v){
+  document.querySelectorAll('.view-section').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-sub').forEach(el=>el.classList.remove('active'));
+  const el=document.getElementById('view-'+v);if(el)el.classList.add('active');
+  const n=document.getElementById('nav-'+v);if(n)n.classList.add('active');
+  currentView=v;
+  if(v==='overview')renderOverview();
+  if(v==='analytics')renderAnalytics();
+}
+
+function toggleAINav(){
+  const ch=document.getElementById('ai-nav-children');
+  const par=document.getElementById('nav-parent-ai');
+  const isOpen=ch.classList.contains('open');
+  ch.classList.toggle('open',!isOpen);
+  par.classList.toggle('open',!isOpen);
+  if(!isOpen)showAIView(currentAISubView||'all');
+}
+
+function toggleAwaitingNav(){
+  const ch=document.getElementById('awaiting-sub-children');
+  const chevron=document.getElementById('awaiting-chevron');
+  const isOpen=ch.style.maxHeight&&ch.style.maxHeight!=='0px';
+  if(isOpen){
+    // Close the dropdown
+    ch.style.maxHeight='0px';
+    if(chevron)chevron.style.transform='';
+  } else {
+    // Open and show all awaiting
+    ch.style.maxHeight='300px';
+    if(chevron)chevron.style.transform='rotate(90deg)';
+    showAIView('awaiting');
+  }
+}
+
+function showAIView(sub){
+  currentAISubView=sub;
+  document.querySelectorAll('.view-section').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-sub').forEach(el=>el.classList.remove('active'));
+  document.getElementById('view-ai-overview').classList.add('active');
+  const subEl=document.getElementById('nav-sub-'+sub);if(subEl)subEl.classList.add('active');
+  if(sub.startsWith('awaiting')){
+    const parentEl=document.getElementById('nav-sub-awaiting');if(parentEl)parentEl.classList.add('active');
+    // Only open sub-children if they aren't already open
+    const ch=document.getElementById('awaiting-sub-children');
+    const chev=document.getElementById('awaiting-chevron');
+    if(ch&&(ch.style.maxHeight==='0px'||!ch.style.maxHeight)){
+      ch.style.maxHeight='300px';
+      if(chev)chev.style.transform='rotate(90deg)';
+    }
+  }
+  document.getElementById('nav-parent-ai').classList.add('open');
+  document.getElementById('ai-nav-children').classList.add('open');
+  currentView='ai-overview';
+  const titles={
+    all:'All Assembly Instructions',
+    awaiting:'Awaiting Draft',
+    'awaiting-all':'Awaiting Draft — All',
+    'awaiting-d1':'Awaiting Draft — 1st Draft',
+    'awaiting-d2':'Awaiting Draft — 2nd Draft',
+    'awaiting-d3':'Awaiting Draft — 3rd Draft',
+    'awaiting-d4':'Awaiting Draft — 4th Draft+',
+    review:'Pending Review',completed:'Completed'
+  };
+  document.getElementById('ai-ov-title').textContent=titles[sub]||'All Assembly Instructions';
+  populateGlobalFilters();
+  renderGlobalAIs();
+}
+
+/* ══ OVERVIEW ══ */
+function renderOverview(){renderMetrics();renderRings();renderSuppliers();}
+
+function renderMetrics(){
+  const t=totals();
+  const cards=[
+    {l:'Total Suppliers',v:t.suppliers,c:'mc-accent',i:'ti-building-factory'},
+    {l:'Total AIs',v:t.ais,c:'mc-grey',i:'ti-files'},
+    {l:'Awaiting Draft',v:t.awaiting,c:'mc-red',i:'ti-clock'},
+    {l:'Pending Review',v:t.review,c:'mc-blue',i:'ti-eye'},
+    {l:'Completed',v:t.completed,c:'mc-green',i:'ti-circle-check'},
+    {l:'Overall Progress',v:t.pct+'%',c:'mc-gold',i:'ti-chart-pie'},
+  ];
+  document.getElementById('metrics-grid').innerHTML=cards.map(c=>`
+    <div class="metric-card ${c.c}"><i class="ti ${c.i} metric-icon"></i>
+      <div class="metric-val">${c.v}</div><div class="metric-label">${c.l}</div>
+    </div>`).join('');
+}
+
+function ringsvg(pct,size,stroke,color){
+  const r=(size-stroke)/2,circ=2*Math.PI*r,fill=circ*(pct/100);
+  return`<div class="ring-wrap" style="width:${size}px;height:${size}px;flex-shrink:0">
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)">
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--bg4)" stroke-width="${stroke}"/>
+      <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-dasharray="${fill} ${circ}" stroke-linecap="round"/>
+    </svg>
+    <div class="ring-label" style="font-size:12px;color:${color}">${pct}%</div>
+  </div>`;
+}
+
+// Full-donut breakdown ring: shows the split of every status bucket as one
+// continuous pie so the whole book of AIs for a supplier is visible at a glance.
+// segs: array of {v:count, color:cssColor} in the order they should be drawn.
+function ringPie(segs,size,stroke,centerPct,centerColor){
+  const r=(size-stroke)/2,circ=2*Math.PI*r;
+  const total=segs.reduce((sum,s)=>sum+s.v,0);
+  let arcs;
+  if(!total){
+    arcs=`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--bg4)" stroke-width="${stroke}"/>`;
+  } else {
+    let cum=0;
+    arcs=segs.filter(s=>s.v>0).map(s=>{
+      const len=circ*(s.v/total);
+      const dash=`${Math.max(len-1,0)} ${circ-Math.max(len-1,0)}`;
+      const offset=-cum;
+      cum+=len;
+      return`<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${s.color}" stroke-width="${stroke}" stroke-dasharray="${dash}" stroke-dashoffset="${offset}"/>`;
+    }).join('');
+  }
+  return`<div class="ring-wrap" style="width:${size}px;height:${size}px;flex-shrink:0">
+    <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="transform:rotate(-90deg)">
+      ${arcs}
+    </svg>
+    <div class="ring-label" style="font-size:12px;color:${centerColor}">${centerPct}%</div>
+  </div>`;
+}
+
+
+function getFilteredSuppliers(){
+  const q=(document.getElementById('global-search').value||'').toLowerCase();
+  const ss=(document.getElementById('sort-select')||{}).value||'name';
+  let list=[...DB.suppliers];
+  if(q)list=list.filter(s=>s.name.toLowerCase().includes(q)||s.contact.toLowerCase().includes(q)||s.ais.some(a=>a.description.toLowerCase().includes(q)||a.range.toLowerCase().includes(q)));
+  list.sort((a,b)=>{
+    if(ss==='name')return a.name.localeCompare(b.name);
+    if(ss==='progress-desc')return supPct(b)-supPct(a);
+    if(ss==='progress-asc')return supPct(a)-supPct(b);
+    if(ss==='awaiting')return b.ais.filter(x=>AWAITING_STATUSES.includes(x.status)).length-a.ais.filter(x=>AWAITING_STATUSES.includes(x.status)).length;
+    if(ss==='review')return b.ais.filter(x=>x.status==='Pending Review').length-a.ais.filter(x=>x.status==='Pending Review').length;
+    if(ss==='completed')return b.ais.filter(x=>x.status==='Completed').length-a.ais.filter(x=>x.status==='Completed').length;
+    return 0;
+  });
+  return list;
+}
+
+let colSortDir={};
+
+/* ══ DRAG TO REORDER SUPPLIERS ══ */
+let dragSrcId=null;
+let dragOverId=null;
+let ringOrder=[]; // separate ordered list just for the rings display
+
+function initRingOrder(){
+  // Load saved order, fallback to DB order
+  try{
+    const saved=JSON.parse(localStorage.getItem('sup-order')||'[]');
+    if(saved.length){
+      // merge: keep saved order for known ids, append any new ones at end
+      const known=saved.filter(id=>DB.suppliers.find(s=>s.id===id));
+      const newIds=DB.suppliers.map(s=>s.id).filter(id=>!known.includes(id));
+      ringOrder=[...known,...newIds];
+    } else {
+      ringOrder=DB.suppliers.map(s=>s.id);
+    }
+  }catch{ringOrder=DB.suppliers.map(s=>s.id);}
+}
+function saveRingOrder(){localStorage.setItem('sup-order',JSON.stringify(ringOrder));}
+// keep legacy applySupOrder as no-op (no longer mutates DB.suppliers)
+function applySupOrder(){}
+
+function renderRings(){
+  if(!ringOrder.length) initRingOrder();
+  const strip=document.getElementById('rings-strip');
+  // Respect search filter but preserve drag order
+  const filtered=new Set(getFilteredSuppliers().map(s=>s.id));
+  const ordered=ringOrder.map(id=>DB.suppliers.find(s=>s.id===id)).filter(s=>s&&filtered.has(s.id));
+  if(!ordered.length){strip.innerHTML='';return;}
+  strip.innerHTML=ordered.map(s=>{
+    const pct=supPct(s);
+    const done=s.ais.filter(a=>a.status==='Completed').length;
+    const rev=s.ais.filter(a=>a.status==='Pending Review').length;
+    const stf=s.ais.filter(a=>a.status==='Send to Factory').length;
+    const awt=s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length;
+    const pie=ringPie([
+      {v:awt,color:'var(--red)'},
+      {v:stf,color:'var(--purple)'},
+      {v:rev,color:'var(--blue)'},
+      {v:done,color:'var(--green)'}
+    ],64,6,pct,'var(--green)');
+    return`<div class="ring-card" data-sup-id="${s.id}" draggable="true"
+      ondragstart="dragStart(event,'${s.id}')"
+      ondragover="dragOver(event,'${s.id}')"
+      ondrop="dragDrop(event,'${s.id}')"
+      ondragend="dragEnd(event)"
+      onclick="openSupplier('${s.id}')" style="cursor:pointer">
+      ${pie}
+      <div class="ring-info">
+        <div class="ring-name">${s.name}</div>
+        <div class="ring-sub">${s.country} · ${s.ais.length} AI${s.ais.length!==1?'s':''}</div>
+        <div class="ring-mini-stats">
+          <span class="rms" style="color:var(--red)">${awt} awaiting</span>
+          <span class="rms" style="color:var(--text3)"> · </span>
+          ${stf?`<span class="rms" style="color:var(--purple)">${stf} factory</span><span class="rms" style="color:var(--text3)"> · </span>`:''}
+          <span class="rms" style="color:var(--blue)">${rev} review</span>
+          <span class="rms" style="color:var(--text3)"> · </span>
+          <span class="rms" style="color:var(--green)">${done} complete</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function dragStart(e,id){
+  dragSrcId=id;
+  e.dataTransfer.effectAllowed='move';
+  e.dataTransfer.setData('text/plain',id);
+  setTimeout(()=>{
+    const el=document.querySelector(`.ring-card[data-sup-id="${id}"]`);
+    if(el) el.style.opacity='0.35';
+  },0);
+}
+function dragOver(e,id){
+  e.preventDefault();
+  e.dataTransfer.dropEffect='move';
+  if(id===dragOverId) return;
+  dragOverId=id;
+  // Live preview: reorder ringOrder and re-render
+  if(dragSrcId&&dragSrcId!==id){
+    const src=ringOrder.indexOf(dragSrcId);
+    const tgt=ringOrder.indexOf(id);
+    if(src!==-1&&tgt!==-1){
+      const copy=[...ringOrder];
+      copy.splice(src,1);
+      copy.splice(tgt,0,dragSrcId);
+      // Just update DOM positions without full re-render for smooth feel
+      const strip=document.getElementById('rings-strip');
+      const cards=[...strip.querySelectorAll('.ring-card')];
+      const srcCard=strip.querySelector(`[data-sup-id="${dragSrcId}"]`);
+      const tgtCard=strip.querySelector(`[data-sup-id="${id}"]`);
+      if(srcCard&&tgtCard){
+        const allIds=cards.map(c=>c.dataset.supId);
+        const si=allIds.indexOf(dragSrcId);
+        const ti=allIds.indexOf(id);
+        if(si<ti) strip.insertBefore(srcCard,tgtCard.nextSibling);
+        else strip.insertBefore(srcCard,tgtCard);
+      }
+    }
+  }
+}
+function dragDrop(e,targetId){
+  e.preventDefault();
+  // Read the current DOM order and commit it to ringOrder immediately
+  const strip=document.getElementById('rings-strip');
+  const cards=[...strip.querySelectorAll('.ring-card')];
+  ringOrder=cards.map(c=>c.dataset.supId);
+  saveRingOrder();
+  dragSrcId=null;
+  dragOverId=null;
+}
+function dragEnd(e){
+  // If drop happened outside a valid target, still commit whatever DOM order we have
+  const strip=document.getElementById('rings-strip');
+  const cards=[...strip.querySelectorAll('.ring-card')];
+  if(cards.length){
+    ringOrder=cards.map(c=>c.dataset.supId);
+    saveRingOrder();
+  }
+  document.querySelectorAll('.ring-card').forEach(c=>{c.style.opacity='';c.style.borderColor='';});
+  dragSrcId=null;
+  dragOverId=null;
+  renderRings();
+}
+function setSortCol(col){
+  const ss=document.getElementById('sort-select');
+  const d=colSortDir[col]=colSortDir[col]==='desc'?'asc':'desc';
+  ['awaiting','review','completed'].forEach(c=>{const el=document.getElementById('sort-'+c);if(el)el.textContent='';});
+  const el=document.getElementById('sort-'+col);if(el)el.textContent=d==='asc'?' ↑':' ↓';
+  ss.value=col;renderSuppliers();
+}
+
+function renderSuppliers(){
+  const list=getFilteredSuppliers();
+  document.getElementById('sup-count-lbl').textContent=`${list.length} supplier${list.length!==1?'s':''} · click to open`;
+  renderRings();
+  const tbody=document.getElementById('sup-tbody');
+  if(!list.length){tbody.innerHTML=`<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text3)">No suppliers${DB.suppliers.length?'':' yet — run Seed Demo Data from Export menu'}</td></tr>`;return;}
+  tbody.innerHTML=list.map(s=>{
+    const pct=supPct(s);
+    const done=s.ais.filter(a=>a.status==='Completed').length;
+    const rev=s.ais.filter(a=>a.status==='Pending Review').length;
+    const awt=s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length;
+    const ac=avCol(s.name);
+    return`<tr onclick="openSupplier('${s.id}')">
+      <td><div style="display:flex;align-items:center;gap:10px">
+        <div class="sup-avatar" style="background:${ac}22;color:${ac};border-color:${ac}33">${initials(s.name)}</div>
+        <div><div style="font-weight:600;color:var(--text1);font-size:13px">${s.name}</div>
+          <div style="font-size:11px;color:var(--text3)">${s.country} · ${s.contact}</div></div>
+      </div></td>
+      <td style="text-align:center"><span class="count-chip" style="color:var(--red);background:var(--red-bg)">${awt}</span></td>
+      <td style="text-align:center"><span class="count-chip" style="color:var(--blue);background:var(--blue-bg)">${rev}</span></td>
+      <td style="text-align:center"><span class="count-chip" style="color:var(--green);background:var(--green-bg)">${done}</span></td>
+      <td style="text-align:center;font-family:'DM Mono',monospace;color:var(--text2)">${s.ais.length}</td>
+      <td style="min-width:160px"><div class="prog-wrap">
+        <div class="prog-track"><div class="prog-fill" style="width:${pct}%;background:var(--green)"></div></div>
+        <span class="prog-pct" style="color:var(--green)">${pct}%</span>
+      </div></td>
+      <td onclick="event.stopPropagation()"><button onclick="deleteSupplier('${s.id}')" style="background:none;border:none;cursor:pointer;color:var(--text3);padding:4px 6px;border-radius:5px" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text3)'" title="Delete supplier"><i class="ti ti-trash" style="font-size:13px"></i></button></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ══ SUPPLIER DETAIL ══ */
+function openSupplier(id){
+  const s=DB.suppliers.find(x=>x.id===id);if(!s)return;
+  const pct=supPct(s);
+  const done=s.ais.filter(a=>a.status==='Completed').length;
+  const rev=s.ais.filter(a=>a.status==='Pending Review').length;
+  const awt=s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length;
+  const ac=avCol(s.name);
+  document.getElementById('detail-content').innerHTML=`
+  <div class="sup-header fadein">
+    <div class="sup-header-top">
+      <div class="sup-avatar-lg" style="background:${ac}22;color:${ac};border:2px solid ${ac}44">${initials(s.name)}</div>
+      <div style="flex:1;min-width:0">
+        <h2 style="font-family:'Inter',sans-serif;font-size:20px;font-weight:700;color:var(--text1)">${s.name}</h2>
+        <div class="sup-meta">
+          <span><i class="ti ti-map-pin"></i>${s.country}</span>
+          <span><i class="ti ti-user"></i>${s.contact}</span>
+          <span><i class="ti ti-mail"></i>${s.email}</span>
+          <span><i class="ti ti-calendar"></i>Last contact: ${fmtDate(s.lastContacted)}</span>
+        </div>
+        <div style="margin-top:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <div style="flex:1;max-width:280px;height:6px;background:var(--bg4);border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:${pct}%;background:var(--green);border-radius:3px"></div>
+          </div>
+          <span style="font-family:'Inter',sans-serif;font-weight:700;font-size:15px;color:var(--green)">${pct}% complete</span>
+        </div>
+        ${s.notes?`<div style="margin-top:8px;font-size:12px;color:var(--text3);background:var(--bg3);padding:6px 10px;border-radius:6px;border-left:3px solid var(--amber)">${s.notes}</div>`:''}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+        <button class="btn btn-ghost btn-sm" onclick="openEditSupplier('${s.id}')"><i class="ti ti-edit"></i> Edit Info</button>
+        <button class="btn btn-ghost btn-sm" onclick="deleteSupplier('${s.id}')" style="color:var(--red);border-color:var(--red-dim)"><i class="ti ti-trash"></i> Delete</button>
+      </div>
+    </div>
+    <div class="sup-stats-row">
+      <div class="stat-mini"><div class="stat-mini-val">${s.ais.length}</div><div class="stat-mini-lbl">Total AIs</div></div>
+      <div class="stat-mini"><div class="stat-mini-val" style="color:var(--red)">${awt}</div><div class="stat-mini-lbl">Awaiting Draft</div></div>
+      <div class="stat-mini"><div class="stat-mini-val" style="color:var(--blue)">${rev}</div><div class="stat-mini-lbl">Pending Review</div></div>
+      <div class="stat-mini"><div class="stat-mini-val" style="color:var(--green)">${done}</div><div class="stat-mini-lbl">Complete</div></div>
+    </div>
+  </div>
+  <div class="sec-hdr fadein">
+    <div><div class="sec-title">Assembly Instructions</div><div class="sec-sub" id="ai-count-lbl-${s.id}">${s.ais.length} AIs · click row to open</div></div>
+    <button class="btn btn-primary btn-sm" onclick="openAddAI('${s.id}')"><i class="ti ti-plus"></i> Add AI</button>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap" class="fadein">
+    <div style="display:flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:0 10px;height:32px;flex:1;max-width:260px">
+      <i class="ti ti-search" style="color:var(--text3);font-size:13px"></i>
+      <input type="text" id="ai-search-${s.id}" placeholder="Search…" oninput="filterAITable('${s.id}')"
+        style="background:none;border:none;outline:none;color:var(--text1);font-size:12px;flex:1;font-family:'Inter',sans-serif">
+    </div>
+    <select id="ai-range-filter-${s.id}" class="filter-select" style="font-size:11px" onchange="filterAITable('${s.id}')">
+      <option value="">All Ranges</option>
+      ${[...new Set(s.ais.map(a=>a.range).filter(Boolean))].sort().map(r=>`<option value="${r}">${r}</option>`).join('')}
+    </select>
+    <select id="ai-status-filter-${s.id}" class="filter-select" style="font-size:11px" onchange="filterAITable('${s.id}')">
+      <option value="">All Statuses</option>
+      ${ALL_STATUSES.map(st=>`<option value="${st}">${st}</option>`).join('')}
+    </select>
+    <select id="ai-sort-${s.id}" class="filter-select" style="font-size:11px" onchange="filterAITable('${s.id}')">
+      <option value="default">Sort: Default</option>
+      <option value="desc-az">Description A–Z</option>
+      <option value="range-az">Range A–Z</option>
+      <option value="status">Status</option>
+      <option value="updated">Last Action</option>
+    </select>
+    <button class="btn btn-ghost btn-sm" onclick="clearAIFilters('${s.id}')" style="font-size:11px"><i class="ti ti-x" style="font-size:11px"></i> Clear</button>
+  </div>
+  <div class="ai-table-wrap fadein">
+    <table class="ai-table"><thead><tr>
+      <th>Description</th><th>Range</th><th>Status</th><th>Draft Version</th><th>Last Action</th><th style="width:36px"></th>
+    </tr></thead>
+    <tbody id="ai-tbody-${s.id}">${renderAIRows(s.ais,s.id)}</tbody></table>
+  </div>`;
+  showView('detail');
+}
+
+function renderAIRows(ais,sid){
+  if(!ais.length)return`<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--text3)">No AIs match filters</td></tr>`;
+  return ais.map(a=>{
+    const suffix=AWAITING_STATUSES.includes(a.status)?getDraftSuffix(a):'';
+    return`<tr onclick="openAIPanel('${a.id}','${sid}')">
+      <td style="color:var(--text1);font-weight:500;max-width:260px;overflow:hidden;text-overflow:ellipsis">${a.description}</td>
+      <td><span class="range-tag">${a.range}</span></td>
+      <td><span class="badge ${statusBadge(a.status)}">${a.status}${suffix}</span></td>
+      <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent2)">${a.version}</td>
+      <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text3)">${fmtDate(a.last_action)}</td>
+      <td onclick="event.stopPropagation()"><button onclick="deleteAI('${a.id}','${sid}')" style="background:none;border:none;cursor:pointer;color:var(--text3);padding:4px 6px;border-radius:5px" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text3)'"><i class="ti ti-trash" style="font-size:13px"></i></button></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterAITable(sid){
+  const s=DB.suppliers.find(x=>x.id===sid);if(!s)return;
+  const q=(document.getElementById('ai-search-'+sid)?.value||'').toLowerCase();
+  const rf=document.getElementById('ai-range-filter-'+sid)?.value||'';
+  const sf=document.getElementById('ai-status-filter-'+sid)?.value||'';
+  const so=document.getElementById('ai-sort-'+sid)?.value||'default';
+  let list=[...s.ais];
+  if(q)list=list.filter(a=>a.description.toLowerCase().includes(q)||a.range.toLowerCase().includes(q));
+  if(rf)list=list.filter(a=>a.range===rf);
+  if(sf)list=list.filter(a=>a.status===sf);
+  list.sort((a,b)=>{
+    if(so==='desc-az')return a.description.localeCompare(b.description);
+    if(so==='range-az')return a.range.localeCompare(b.range)||a.description.localeCompare(b.description);
+    if(so==='status')return a.status.localeCompare(b.status);
+    if(so==='updated')return(b.last_action||'').localeCompare(a.last_action||'');
+    return 0;
+  });
+  const tbody=document.getElementById('ai-tbody-'+sid);
+  if(tbody)tbody.innerHTML=renderAIRows(list,sid);
+  const lbl=document.getElementById('ai-count-lbl-'+sid);
+  if(lbl)lbl.textContent=`${list.length} of ${s.ais.length} AIs · click row to open`;
+}
+
+function clearAIFilters(sid){
+  ['ai-search-','ai-range-filter-','ai-status-filter-','ai-sort-'].forEach(p=>{
+    const el=document.getElementById(p+sid);if(el){el.value=el.tagName==='INPUT'?'':el.options[0]?.value||'';}
+  });filterAITable(sid);
+}
+
+/* ══ GLOBAL AI OVERVIEW ══ */
+function populateGlobalFilters(){
+  const supSel=document.getElementById('ai-global-supplier');
+  const rangeSel=document.getElementById('ai-global-range');
+  const curSup=supSel.value;const curRange=rangeSel.value;
+  supSel.innerHTML='<option value="">All Suppliers</option>'+DB.suppliers.map(s=>`<option value="${s.id}"${s.id===curSup?' selected':''}>${s.name}</option>`).join('');
+  const allRanges=[...new Set(DB.suppliers.flatMap(s=>s.ais.map(a=>a.range)).filter(Boolean))].sort();
+  rangeSel.innerHTML='<option value="">All Ranges</option>'+allRanges.map(r=>`<option value="${r}"${r===curRange?' selected':''}>${r}</option>`).join('');
+}
+
+function renderGlobalAIs(){
+  const sub=currentAISubView;
+  const q=(document.getElementById('ai-global-search')?.value||'').toLowerCase();
+  const supF=document.getElementById('ai-global-supplier')?.value||'';
+  const rangeF=document.getElementById('ai-global-range')?.value||'';
+  const sort=document.getElementById('ai-global-sort')?.value||'default';
+  let filterStatuses=null;
+  if(sub==='awaiting'||sub==='awaiting-all') filterStatuses=AWAITING_STATUSES;
+  else if(sub.startsWith('awaiting-d')){const sv=statusForView(sub);filterStatuses=sv?[sv]:AWAITING_STATUSES;}
+  else if(sub==='review') filterStatuses=['Pending Review'];
+  else if(sub==='completed') filterStatuses=['Completed'];
+  let rows=[];
+  DB.suppliers.forEach(s=>{
+    if(supF&&s.id!==supF)return;
+    s.ais.forEach(a=>{
+      if(filterStatuses&&!filterStatuses.includes(a.status))return;
+      if(rangeF&&a.range!==rangeF)return;
+      if(q&&!a.description.toLowerCase().includes(q)&&!a.range.toLowerCase().includes(q)&&!s.name.toLowerCase().includes(q))return;
+      rows.push({...a,supName:s.name,supId:s.id});
+    });
+  });
+  rows.sort((a,b)=>{
+    if(sort==='desc-az')return a.description.localeCompare(b.description);
+    if(sort==='range-az')return a.range.localeCompare(b.range)||a.description.localeCompare(b.description);
+    if(sort==='supplier-az')return a.supName.localeCompare(b.supName);
+    if(sort==='status')return a.status.localeCompare(b.status);
+    return 0;
+  });
+  document.getElementById('ai-global-count').textContent=`${rows.length} AI${rows.length!==1?'s':''}`;
+  const tbody=document.getElementById('ai-global-tbody');
+  if(!rows.length){tbody.innerHTML=`<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text3)">No AIs found</td></tr>`;return;}
+  tbody.innerHTML=rows.map(a=>`<tr onclick="openAIPanel('${a.id}','${a.supId}')">
+    <td style="color:var(--text1);font-weight:500;max-width:260px;overflow:hidden;text-overflow:ellipsis">${a.description}</td>
+    <td><span class="range-tag">${a.range}</span></td>
+    <td style="color:var(--text2)">${a.supName}</td>
+    <td><span class="badge ${statusBadge(a.status)}">${a.status}</span></td>
+    <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--accent2)">${a.version}</td>
+    <td style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text3)">${fmtDate(a.last_action)}</td>
+    <td onclick="event.stopPropagation()"><button onclick="deleteAI('${a.id}','${a.supId}')" style="background:none;border:none;cursor:pointer;color:var(--text3);padding:4px 6px;border-radius:5px" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text3)'"><i class="ti ti-trash" style="font-size:13px"></i></button></td>
+  </tr>`).join('');
+}
+
+function clearGlobalFilters(){
+  document.getElementById('ai-global-search').value='';
+  const ss=document.getElementById('ai-global-supplier');ss.value='';
+  const rs=document.getElementById('ai-global-range');rs.value='';
+  document.getElementById('ai-global-sort').value='default';
+  renderGlobalAIs();
+}
+
+/* ══ AI SIDE PANEL ══ */
+function openAIPanel(aiId,supId){
+  const s=DB.suppliers.find(x=>x.id===supId);const a=s&&s.ais.find(x=>x.id===aiId);if(!a)return;
+  CP={ai:a,sup:s,tab:'overview'};renderPanel();
+  document.getElementById('ai-panel-overlay').classList.add('open');
+}
+function closePanelBg(e){if(e.target===document.getElementById('ai-panel-overlay'))closePanel();}
+function closePanel(){document.getElementById('ai-panel-overlay').classList.remove('open');}
+
+function renderPanel(){
+  const a=CP.ai,s=CP.sup;
+  document.getElementById('panel-hdr').innerHTML=`
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+        <span class="badge ${statusBadge(a.status)}">${a.status}</span>
+        <span style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace">${s.name}</span>
+      </div>
+      <div style="font-family:'Inter',sans-serif;font-size:18px;font-weight:700;color:var(--text1);margin-bottom:2px">${a.description}</div>
+      <div style="font-size:12px;color:var(--text3)"><span class="range-tag" style="font-size:11px">${a.range}</span></div>
+    </div>
+    <button class="btn btn-ghost" style="padding:5px 10px;flex-shrink:0;margin-left:8px" onclick="closePanel()"><i class="ti ti-x"></i></button>`;
+  document.getElementById('panel-body').innerHTML=`
+    <div class="tabs">${['overview','timeline','files','checklist'].map(t=>`<button class="tab${CP.tab===t?' active':''}" onclick="switchTab('${t}')">${t.charAt(0).toUpperCase()+t.slice(1)}</button>`).join('')}</div>
+    <div id="panel-tab-content"></div>`;
+  renderTab();
+}
+function switchTab(t){CP.tab=t;document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.textContent.toLowerCase()===t));renderTab();}
+
+function renderTab(){
+  const a=CP.ai,s=CP.sup;
+  const el=document.getElementById('panel-tab-content');if(!el)return;
+
+  if(CP.tab==='overview'){
+    const cpct=clPct(a.checklist);
+    const col=cpct>=80?'var(--green)':cpct>=50?'var(--amber)':'var(--red)';
+    const fields=[['Description',a.description],['Range',`<span class="range-tag">${a.range}</span>`],['Status',`<span class="badge ${statusBadge(a.status)}">${a.status}</span>`],['Last Action',fmtDate(a.last_action)]];
+    el.innerHTML=`
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+        ${fields.map(([k,v])=>`<div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 12px">
+          <div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">${k}</div>
+          <div style="font-size:13px;color:var(--text1);font-weight:500">${v}</div>
+        </div>`).join('')}
+      </div>
+      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span style="font-size:12px;color:var(--text2);font-weight:600">Latest Draft Checklist</span>
+          <span style="font-family:'Inter',sans-serif;font-size:20px;font-weight:700;color:${col}">${cpct}%</span>
+        </div>
+        <div style="height:7px;background:var(--bg4);border-radius:4px;overflow:hidden">
+          <div style="height:100%;width:${cpct}%;background:${col};border-radius:4px"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="updateAIStatus()"><i class="ti ti-refresh"></i> Update Status</button>
+        <button class="btn btn-ghost btn-sm" onclick="switchTab('checklist')"><i class="ti ti-checklist"></i> Checklist</button>
+        <button class="btn btn-ghost btn-sm" onclick="switchTab('timeline')"><i class="ti ti-list"></i> Timeline</button>
+      </div>`;
+
+  }else if(CP.tab==='timeline'){
+    const tl=[...(a.timeline||[])].sort((x,y)=>y.date.localeCompare(x.date));
+    el.innerHTML=`<div id="tl-list">${tl.length?tl.map((t,i)=>`
+      <div class="tl-item" id="tl-item-${t.id||i}">
+        <div class="tl-line"><div class="tl-dot"></div>${i<tl.length-1?'<div class="tl-connector"></div>':''}</div>
+        <div class="tl-content" id="tl-view-${t.id||i}">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+            <div style="flex:1">
+              <div class="tl-action">${t.action}</div>
+              <div class="tl-meta">${fmtDate(t.date)}</div>
+            </div>
+            <div style="display:flex;gap:4px;flex-shrink:0;margin-top:2px">
+              <button onclick="editTLEntry('${t.id}','${t.action.replace(/'/g,"\\'")}','${t.date}')" style="background:none;border:none;cursor:pointer;color:var(--text3);padding:3px 5px;border-radius:5px;font-size:12px" onmouseover="this.style.color='var(--accent2)'" onmouseout="this.style.color='var(--text3)'" title="Edit"><i class="ti ti-pencil"></i></button>
+              <button onclick="deleteTLEntry('${t.id}')" style="background:none;border:none;cursor:pointer;color:var(--text3);padding:3px 5px;border-radius:5px;font-size:12px" onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--text3)'" title="Delete"><i class="ti ti-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>`).join(''):'<div style="color:var(--text3);font-size:13px;text-align:center;padding:24px">No timeline entries yet</div>'}
+    </div>
+    <div style="margin-top:16px;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px">
+      <div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.05em">Add Timeline Entry</div>
+      <input type="text" id="new-tl" class="field-input" placeholder="Describe the action or event…">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="display:flex;align-items:center;gap:6px;flex:1">
+          <label style="font-size:11px;color:var(--text3);white-space:nowrap">Date:</label>
+          <input type="date" id="new-tl-date" class="field-input" value="${today()}" style="flex:1;padding:6px 10px">
+        </div>
+        <button class="btn btn-primary" onclick="addTL()"><i class="ti ti-plus"></i> Add Entry</button>
+      </div>
+      <div style="font-size:11px;color:var(--text3)">Entries are automatically sorted by date, newest first.</div>
+    </div>`;
+
+  }else if(CP.tab==='files'){
+    const files=a.files||[];
+    const typeIcons={pdf:'ti-file-type-pdf',doc:'ti-file-word',docx:'ti-file-word',png:'ti-photo',jpg:'ti-photo',jpeg:'ti-photo',xlsx:'ti-file-spreadsheet'};
+    const typeClass={pdf:'fi-pdf',doc:'fi-doc',docx:'fi-doc',png:'fi-img',jpg:'fi-img',jpeg:'fi-img'};
+    // Draft version label helpers
+    const draftLabel=v=>{if(!v||v==='')return'';const m={d1:'1st Draft',d2:'2nd Draft',d3:'3rd Draft',d4:'4th Draft',d5:'5th Draft',lsa:'LS Amendment',approved:'Approved',final:'Final'};return m[v]||v;};
+    const draftPillClass=v=>{if(v==='approved')return'fl-approved';if(v==='final')return'fl-final';if(v==='lsa')return'fl-lsa';if(v)return'fl-draft';return''};
+    const scorePillHtml=sc=>{
+      if(sc===null||sc===undefined)return'';
+      const cls=sc>=80?'high':sc>=50?'mid':'low';
+      return`<span class="score-pill ${cls}"><i class="ti ti-award" style="font-size:9px"></i>${sc}%</span>`;
+    };
+    const hubFolder=aiFolder(a);
+    el.innerHTML=`
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:11px;color:var(--text3)">
+        <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${htmlEsc(hubFolder)}"><i class="ti ti-folder"></i> AI Hub › ${htmlEsc(hubFolder.replace(/\//g,' › '))}</span>
+        ${files.some(f=>f.sp_path)?`<a class="btn btn-ghost btn-sm" href="${spFolderURL(hubFolder)}" target="_blank" style="text-decoration:none;flex-shrink:0"><i class="ti ti-folder-open"></i> Open folder</a>`:''}
+      </div>
+      <div>${files.length?files.map(f=>{
+        const ext=(f.name.split('.').pop()||'').toLowerCase();
+        const hasURL=f.sp_path||f.storage_path;
+        const lbl=draftLabel(f.label);
+        return`<div class="file-item">
+          <div class="file-icon ${typeClass[ext]||'fi-doc'}"><i class="ti ${typeIcons[ext]||'ti-file'}"></i></div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:12px;color:var(--text1);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+              ${hasURL?`<a href="#" onclick="openAIFile('${f.id}');return false;" style="color:var(--text1);text-decoration:none">${htmlEsc(f.name)}</a>`:htmlEsc(f.name)}
+              ${f.storage_path&&!f.sp_path?`<span class="file-label-pill" title="Still stored in Supabase — move it from the AI Hub button" style="opacity:.7">Supabase</span>`:''}
+              ${lbl?`<span class="file-label-pill ${draftPillClass(f.label)}">${lbl}</span>`:''}
+              ${scorePillHtml(f.score)}
+            </div>
+            <div style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:2px">${f.size} · ${fmtDate(f.date)}</div>
+          </div>
+          <select onchange="setFileLabel('${f.id}',this.value)" class="field-select" style="width:116px;padding:4px 6px;font-size:11px">
+            <option value="">Label…</option>
+            <option value="d1"${f.label==='d1'?' selected':''}>1st Draft</option>
+            <option value="d2"${f.label==='d2'?' selected':''}>2nd Draft</option>
+            <option value="d3"${f.label==='d3'?' selected':''}>3rd Draft</option>
+            <option value="d4"${f.label==='d4'?' selected':''}>4th Draft</option>
+            <option value="d5"${f.label==='d5'?' selected':''}>5th Draft</option>
+            <option value="lsa"${f.label==='lsa'?' selected':''}>LS Amendment</option>
+            <option value="approved"${f.label==='approved'?' selected':''}>Approved</option>
+            <option value="final"${f.label==='final'?' selected':''}>Final</option>
+          </select>
+          ${hasURL?`<a href="#" onclick="openAIFile('${f.id}');return false;" class="btn btn-ghost" style="padding:4px 8px;margin-left:4px;text-decoration:none" title="Open file"><i class="ti ti-external-link"></i></a>`:''}
+          <button class="btn btn-ghost" style="padding:4px 8px;margin-left:4px" onclick="deleteFile('${f.id}')" title="Remove"><i class="ti ti-trash" style="color:var(--red)"></i></button>
+        </div>`;
+      }).join(''):'<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px">No files yet</div>'}
+      </div>
+      ${hubReady?`<div class="drop-zone">
+        <input type="file" accept=".pdf,.doc,.docx,.xlsx,.png,.jpg" onchange="handleFileUpload(event)">
+        <i class="ti ti-upload" style="font-size:22px;color:var(--text3);display:block;margin-bottom:6px;pointer-events:none"></i>
+        <div style="font-size:12px;color:var(--text3);pointer-events:none">Click or drop to upload PDF · DOCX · XLSX · Images</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:3px;pointer-events:none">Saved to AI Hub on SharePoint</div>
+      </div>`:`<div class="drop-zone" style="cursor:default">
+        <i class="ti ti-folder-off" style="font-size:22px;color:var(--text3);display:block;margin-bottom:6px"></i>
+        <div style="font-size:12px;color:var(--text3);margin-bottom:8px">${hubHandle?'Reconnect the AI Hub folder to upload':'Connect the AI Hub folder to upload'}</div>
+        <button class="btn btn-primary btn-sm" onclick="${hubHandle?'hubReconnect()':'hubPick()'}"><i class="ti ti-plug-connected"></i> ${hubHandle?'Reconnect AI Hub':'Connect AI Hub'}</button>
+      </div>`}`;
+
+  }else if(CP.tab==='checklist'){
+    const ITEMS=[['layout','Page layout & structure'],['branding','Correct branding & logo'],['hardware','Hardware section completeness'],['assembly','Assembly stages accuracy'],['warnings','Safety warnings & symbols'],['formatting','Text formatting & typography'],['translations','Translation accuracy']];
+    const cl=a.checklist||{};
+    const vals=ITEMS.map(([k])=>cl[k]).filter(v=>v);
+    const passed=vals.filter(v=>v==='pass').length;
+    const pct=vals.length?Math.round(passed/vals.length*100):0;
+    const col=pct>=80?'var(--green)':pct>=50?'var(--amber)':'var(--red)';
+    // files for score attachment
+    const files=a.files||[];
+    el.innerHTML=`
+      <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px;display:flex;align-items:center;gap:16px">
+        ${ringsvg(pct,64,7,col)}
+        <div>
+          <div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.05em">Compliance Score</div>
+          <div style="font-family:'Inter',sans-serif;font-size:26px;font-weight:700;color:${col}">${pct}%</div>
+          <div style="font-size:11px;color:var(--text3)">${passed} of ${vals.length} checked · ${ITEMS.length-vals.length} not set</div>
+        </div>
+      </div>
+      <div>${ITEMS.map(([key,label])=>{
+        const val=cl[key]||'';
+        return`<div class="cl-item">
+          <div class="cl-label">${label}</div>
+          <div class="cl-btns">
+            <button class="cl-btn${val==='pass'?' sel-pass':''}" onclick="setCheck('${key}','pass')">Pass</button>
+            <button class="cl-btn${val==='fail'?' sel-fail':''}" onclick="setCheck('${key}','fail')">Fail</button>
+          </div>
+        </div>`;}).join('')}
+      </div>
+      ${pct>0?`<div class="score-submit-bar">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:12px;font-weight:600;color:var(--text1)">Submit score to a file</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Attach ${pct}% compliance score to a specific draft in Files tab</div>
+        </div>
+        ${files.length?`<select id="score-file-select" class="field-select" style="max-width:200px;font-size:11px">
+          <option value="">Select file…</option>
+          ${files.map(f=>`<option value="${f.id}">${f.name.slice(0,30)}${f.name.length>30?'…':''}</option>`).join('')}
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="openScoreModal(${pct})"><i class="ti ti-award"></i> Submit ${pct}%</button>`:
+        `<span style="font-size:11px;color:var(--text3)">Add files first via Files tab</span>`}
+      </div>`:''}`;
+  }
+}
+
+/* ══ PANEL ACTIONS ══ */
+async function setCheck(key,val){
+  const a=CP.ai;if(!a.checklist)a.checklist={};
+  a.checklist[key]=a.checklist[key]===val?'':val;
+  renderTab();setSS('busy','Saving…');
+  try{
+    const f={ai_id:a.id,layout:a.checklist.layout||'',branding:a.checklist.branding||'',hardware:a.checklist.hardware||'',assembly:a.checklist.assembly||'',warnings:a.checklist.warnings||'',formatting:a.checklist.formatting||'',translations:a.checklist.translations||''};
+    if(a.checklist.id){
+      await sbPatch('ai_checklist',a.checklist.id,f);
+    } else {
+      // Check if a row already exists before inserting (guards against duplicate rows)
+      const existing=await sbGet('ai_checklist','?ai_id=eq.'+a.id+'&limit=1');
+      if(existing&&existing[0]){
+        a.checklist.id=existing[0].id;
+        await sbPatch('ai_checklist',a.checklist.id,f);
+      } else {
+        const res=await sbPost('ai_checklist',f);
+        if(res&&res[0])a.checklist.id=res[0].id;
+      }
+    }
+    setSS('ok','Saved');showToast('Checklist saved','ti-check');
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+}
+
+function openScoreModal(pct){
+  const files=CP.ai&&CP.ai.files||[];
+  const body=document.getElementById('score-modal-body');
+  if(!body)return;
+  body.innerHTML=files.length?
+    '<div style="display:flex;flex-direction:column;gap:8px">'+
+    '<div style="font-size:12px;color:var(--text2)">Score to attach: <strong style="color:var(--gold)">'+pct+'%</strong></div>'+
+    '<select id="modal-score-file-select" class="field-select" style="font-size:12px">'+
+    '<option value="">Select file…</option>'+
+    files.map(f=>'<option value="'+f.id+'">'+f.name.slice(0,40)+(f.name.length>40?'…':'')+'</option>').join('')+
+    '</select>'+
+    '<div id="modal-score-pct" data-pct="'+pct+'" style="display:none"></div>'+
+    '</div>'
+    :'<div style="font-size:12px;color:var(--text3)">Add files first via the Files tab.</div>';
+  openModal('modal-score');
+}
+
+async function doScoreSubmit(){
+  const sel=document.getElementById('modal-score-file-select');
+  const pctEl=document.getElementById('modal-score-pct');
+  if(!sel||!sel.value){showToast('Select a file first','ti-alert-circle',true);return;}
+  if(!pctEl){showToast('No score available','ti-alert-circle',true);return;}
+  const pct=parseInt(pctEl.dataset.pct);
+  const fid=sel.value;
+  const f=CP.ai&&CP.ai.files.find(x=>x.id===fid);if(!f)return;
+  setSS('busy','Saving…');
+  try{
+    await sbPatch('ai_files',fid,{score:pct});
+    f.score=pct;setSS('ok','Saved');closeModal('modal-score');renderTab();
+    showToast('Score '+pct+'% attached to '+f.name.slice(0,25)+'…','ti-award');
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+}
+
+async function submitScoreToFile(pct){
+  const sel=document.getElementById('score-file-select');
+  if(!sel||!sel.value){showToast('Select a file first','ti-alert-circle',true);return;}
+  const fid=sel.value;
+  const f=CP.ai.files.find(x=>x.id===fid);if(!f)return;
+  setSS('busy','Saving…');
+  try{
+    await sbPatch('ai_files',fid,{score:pct});
+    f.score=pct;setSS('ok','Saved');renderTab();
+    showToast(`Score ${pct}% attached to ${f.name.slice(0,25)}…`,'ti-award');
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+}
+
+async function addTL(){
+  const inp=document.getElementById('new-tl');if(!inp||!inp.value.trim())return;
+  const dateInp=document.getElementById('new-tl-date');
+  const entryDate=dateInp&&dateInp.value?dateInp.value:today();
+  const entry={ai_id:CP.ai.id,action:inp.value.trim(),date:entryDate};inp.value='';
+  setSS('busy','Saving…');
+  try{
+    const res=await sbPost('ai_timeline',entry);
+    if(res&&res[0]){
+      // Insert in correct date order (newest first)
+      CP.ai.timeline.unshift({id:res[0].id,action:entry.action,date:entry.date});
+      CP.ai.timeline.sort((a,b)=>b.date.localeCompare(a.date));
+      CP.ai.last_action=entryDate;
+      await sbPatch('ais',CP.ai.id,{last_action:entryDate});
+    }
+    setSS('ok','Saved');renderTab();showToast('Entry saved','ti-check');
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+}
+
+function editTLEntry(id, currentAction, currentDate){
+  // Inline edit: replace the view with an edit form inside the timeline item
+  const view=document.getElementById('tl-view-'+id);
+  if(!view)return;
+  view.innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <input type="text" id="edit-tl-action-${id}" class="field-input" value="${currentAction.replace(/"/g,'&quot;')}" style="font-size:13px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="date" id="edit-tl-date-${id}" class="field-input" value="${currentDate}" style="flex:1;padding:6px 10px;font-size:12px">
+        <button class="btn btn-primary btn-sm" onclick="saveTLEdit('${id}')"><i class="ti ti-check"></i> Save</button>
+        <button class="btn btn-ghost btn-sm" onclick="switchTab('timeline')">Cancel</button>
+      </div>
+    </div>`;
+}
+
+async function saveTLEdit(id){
+  const actionEl=document.getElementById('edit-tl-action-'+id);
+  const dateEl=document.getElementById('edit-tl-date-'+id);
+  if(!actionEl||!dateEl)return;
+  const newAction=actionEl.value.trim();
+  const newDate=dateEl.value;
+  if(!newAction||!newDate){showToast('Action and date required','ti-alert-circle',true);return;}
+  setSS('busy','Saving…');
+  try{
+    await sbPatch('ai_timeline',id,{action:newAction,date:newDate});
+    const entry=CP.ai.timeline.find(t=>t.id===id);
+    if(entry){entry.action=newAction;entry.date=newDate;}
+    CP.ai.timeline.sort((a,b)=>b.date.localeCompare(a.date));
+    setSS('ok','Saved');renderTab();showToast('Entry updated','ti-check');
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+}
+
+async function deleteTLEntry(id){
+  if(!confirm('Delete this timeline entry?'))return;
+  setSS('busy','Deleting…');
+  try{
+    await sbDel('ai_timeline',id);
+    CP.ai.timeline=CP.ai.timeline.filter(t=>t.id!==id);
+    setSS('ok','Deleted');renderTab();showToast('Entry deleted','ti-trash');
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+}
+
+let _uploadInProgress=false;
+async function handleFileUpload(event){
+  const file=event.target.files[0];if(!file)return;
+  // Prevent duplicate uploads if the handler fires twice (e.g. slow UI re-render)
+  if(_uploadInProgress){event.target.value='';return;}
+  _uploadInProgress=true;
+  const inputEl=event.target;
+  inputEl.disabled=true; // disable so re-clicking mid-upload is impossible
+  const maxMB=50;if(file.size>maxMB*1024*1024){showToast('File too large (max 50MB)','ti-alert-circle',true);_uploadInProgress=false;inputEl.disabled=false;inputEl.value='';return;}
+  if(!CP.ai||!CP.ai.id){showToast('No AI selected','ti-alert-circle',true);_uploadInProgress=false;inputEl.disabled=false;inputEl.value='';return;}
+  if(!hubReady){showToast('Connect the AI Hub folder first','ti-alert-circle',true);_uploadInProgress=false;inputEl.disabled=false;inputEl.value='';return;}
+  setSS('busy','Uploading…');
+  showToast('Uploading '+file.name+'…','ti-upload');
+  try{
+    const spPath=await uploadFileToHub(file,CP.ai);
+    const savedName=baseOf(spPath);
+    const sizeMB=(file.size/1024/1024).toFixed(1)+' MB';
+    const entry={ai_id:CP.ai.id,name:savedName,type:savedName.split('.').pop().toLowerCase()||'pdf',size:sizeMB,date:today(),label:'',storage_path:'',sp_path:spPath,score:null};
+    const res=await sbPost('ai_files',entry);
+    if(res&&res[0]){CP.ai.files.push({...entry,id:res[0].id});recentUploads.set(res[0].id,{file,t:Date.now()});}
+    setSS('ok','Uploaded');renderTab();
+    showToast(savedName+' saved to AI Hub','ti-check');
+  }catch(e){
+    setSS('err','Upload failed');
+    const msg=e.message||'Unknown error';
+    if(/NotAllowed|permission/i.test(msg)){hubReady=false;hubSetUI();showToast('AI Hub access lost — click AI Hub to reconnect','ti-alert-circle',true);}
+    else showToast('Upload error: '+msg.slice(0,60),'ti-alert-circle',true);
+    console.error('Upload error:',e);
+  }
+  inputEl.value='';
+  inputEl.disabled=false;
+  _uploadInProgress=false;
+}
+
+async function setFileLabel(fid,label){
+  const f=CP.ai.files.find(x=>x.id===fid);if(!f)return;f.label=label;
+  try{
+    await sbPatch('ai_files',fid,{label});
+    setSS('ok','Saved');
+    // Auto-update status based on new file label if AI is in an awaiting state
+    await autoUpdateStatusFromFiles(CP.ai,CP.sup);
+    renderTab();renderPanel();
+    updateChaseBadge();
+    if(currentView==='detail')openSupplier(CP.sup.id);
+    showToast('Label set'+(label?' — checking status…':''),'ti-tag');
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+}
+
+async function deleteFile(fid){
+  const df=CP.ai.files.find(x=>x.id===fid);
+  const where=df&&df.sp_path?(hubReady?'\n\nIt will also be deleted from the AI Hub folder.':'\n\nAI Hub isn\'t connected, so the file will stay in the folder.'):'';
+  if(!confirm('Remove this file?'+where))return;
+  try{
+    if(df&&df.sp_path&&hubReady){
+      try{const d=await hubTryDir(dirOf(df.sp_path));if(d)await d.removeEntry(baseOf(df.sp_path));}catch(e){if(e.name!=='NotFoundError')console.warn('AI Hub delete:',e);}
+    }
+    if(df&&df.storage_path)sbStorageDel(df.storage_path);
+    await sbDel('ai_files',fid);
+    CP.ai.files=CP.ai.files.filter(f=>f.id!==fid);
+    // Re-evaluate status after file removal (e.g. deleting LSA should revert Send to Factory)
+    await autoUpdateStatusFromFiles(CP.ai,CP.sup);
+    setSS('ok','Deleted');renderTab();renderPanel();
+    updateChaseBadge();
+    if(currentView==='detail')openSupplier(CP.sup.id);
+    showToast('File removed','ti-trash');
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+}
+
+async function updateAIStatus(){
+  const a=CP.ai,s=CP.sup;
+  const opts=ALL_STATUSES;
+  const cur=opts.indexOf(a.status)+1;
+  const menu=opts.map((o,i)=>`${i+1}. ${o}`).join('\n');
+  const sel=prompt(`Update status for:\n${a.description}\n\n${menu}\n\nEnter number (current: ${cur}):`);
+  if(!sel)return;
+  const idx=parseInt(sel)-1;if(isNaN(idx)||!opts[idx]){showToast('Invalid','ti-x',true);return;}
+  setSS('busy','Saving…');
+  try{
+    await applyNewStatus(a,s,opts[idx],'Status manually set to: '+opts[idx]);
+    setSS('ok','Saved');renderPanel();
+    if(currentView==='detail')openSupplier(s.id);
+    if(currentView==='ai-overview')renderGlobalAIs();
+    showToast('Status: '+opts[idx],'ti-check');
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+}
+
+/* ══ SUPPLIER CRUD ══ */
+function openEditSupplier(id){
+  const s=DB.suppliers.find(x=>x.id===id);if(!s)return;editSupID=id;
+  document.getElementById('es-name').value=s.name;
+  document.getElementById('es-country').value=s.country;
+  document.getElementById('es-contact').value=s.contact;
+  document.getElementById('es-email').value=s.email;
+  document.getElementById('es-lastcontact').value=s.lastContacted&&s.lastContacted!=='—'?s.lastContacted.slice(0,10):'';
+  document.getElementById('es-notes').value=s.notes||'';
+  openModal('modal-edit-sup');
+}
+async function saveNewSupplier(){
+  const name=document.getElementById('ns-name').value.trim();const country=document.getElementById('ns-country').value.trim();
+  if(!name||!country){showToast('Name and country required','ti-alert-circle',true);return;}
+  const btn=document.getElementById('save-sup-btn');btn.disabled=true;setSS('busy','Saving…');
+  try{
+    const body={name,country,contact:document.getElementById('ns-contact').value.trim()||'—',email:document.getElementById('ns-email').value.trim()||'—',last_contacted:'—',notes:'',last_update:today()};
+    const res=await sbPost('suppliers',body);
+    if(res&&res[0])DB.suppliers.push({id:res[0].id,...body,lastContacted:'—',lastUpdate:today(),ais:[]});
+    setSS('ok','Saved');closeModal('modal-add-sup');renderOverview();showToast('Supplier added: '+name,'ti-check');
+    ['ns-name','ns-country','ns-contact','ns-email'].forEach(id=>{document.getElementById(id).value='';});
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+  btn.disabled=false;
+}
+async function saveEditSupplier(){
+  const s=DB.suppliers.find(x=>x.id===editSupID);if(!s)return;
+  const btn=document.getElementById('save-edit-btn');btn.disabled=true;
+  const body={name:document.getElementById('es-name').value.trim()||s.name,country:document.getElementById('es-country').value.trim()||s.country,contact:document.getElementById('es-contact').value.trim()||s.contact,email:document.getElementById('es-email').value.trim()||s.email,last_contacted:document.getElementById('es-lastcontact').value||s.lastContacted,notes:document.getElementById('es-notes').value.trim(),last_update:today()};
+  setSS('busy','Saving…');
+  try{
+    await sbPatch('suppliers',editSupID,body);
+    Object.assign(s,{name:body.name,country:body.country,contact:body.contact,email:body.email,lastContacted:body.last_contacted,notes:body.notes,lastUpdate:body.last_update});
+    setSS('ok','Saved');closeModal('modal-edit-sup');openSupplier(editSupID);showToast('Supplier updated','ti-check');
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+  btn.disabled=false;
+}
+function openAddAI(sid){addAISupID=sid;openModal('modal-add-ai');}
+async function saveNewAI(){
+  const desc=document.getElementById('na-desc').value.trim();
+  if(!desc){showToast('Description required','ti-alert-circle',true);return;}
+  const s=DB.suppliers.find(x=>x.id===addAISupID);if(!s)return;
+  const btn=document.getElementById('save-ai-btn');btn.disabled=true;
+  const body={supplier_id:addAISupID,sku:'—',description:desc,range:document.getElementById('na-range').value.trim()||'—',status:document.getElementById('na-status').value,version:'—',last_action:today()};
+  setSS('busy','Saving…');
+  try{
+    const res=await sbPost('ais',body);
+    if(res&&res[0]){
+      const newAI={id:res[0].id,...body,timeline:[{action:'AI added to tracker',date:today()}],files:[],checklist:{}};
+      s.ais.push(newAI);
+      await sbPost('ai_timeline',{ai_id:res[0].id,action:'AI added to tracker',date:today()});
+      await sbPatch('suppliers',s.id,{last_update:today()});s.lastUpdate=today();
+    }
+    setSS('ok','Saved');closeModal('modal-add-ai');openSupplier(addAISupID);showToast('AI added','ti-check');
+    ['na-desc','na-range'].forEach(id=>{document.getElementById(id).value='';});
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+  btn.disabled=false;
+}
+
+/* ══ SEND AMENDMENTS PANEL ══ */
+// localStorage removed — Supabase timeline is the sole source of truth
+
+function getChaseItems(){
+  const items=[];
+  DB.suppliers.forEach(sup=>{
+    sup.ais.forEach(ai=>{
+      if(ai.status!=='Send to Factory') return;
+      const files=ai.files||[];
+      const lsaFile=[...files].reverse().find(f=>f.label==='lsa');
+      items.push({ai,sup,lsaFile:lsaFile||null});
+    });
+  });
+  return items;
+}
+
+function updateChaseBadge(){
+  const n=getChaseItems().length;
+  const badge=document.getElementById('chase-count');
+  if(badge){badge.textContent=n;badge.style.display=n>0?'flex':'none';}
+}
+
+function openChasePanel(){
+  document.getElementById('chase-panel-overlay').classList.add('open');
+  renderChaseList();
+}
+function closeChasePanel(){
+  document.getElementById('chase-panel-overlay').classList.remove('open');
+}
+
+function renderChaseList(){
+  const items=getChaseItems();
+  const el=document.getElementById('chase-list');
+  const summary=document.getElementById('chase-summary');
+  if(summary) summary.textContent=`${items.length} AI${items.length!==1?'s':''} outstanding — tick each when sent`;
+  if(!items.length){
+    el.innerHTML=`<div style="text-align:center;padding:40px;color:var(--text3)">
+      <i class="ti ti-check" style="font-size:32px;display:block;margin-bottom:10px;color:var(--green)"></i>
+      <div style="font-size:14px;font-weight:600;color:var(--text1);margin-bottom:4px">All clear</div>
+      <div style="font-size:12px">No AIs are currently waiting to send amendments.</div>
+    </div>`;return;
+  }
+  items.sort((a,b)=>a.sup.name.localeCompare(b.sup.name));
+  el.innerHTML=items.map(({ai,sup,lsaFile})=>{
+    const nextStatus=computeNextAwaitingFromFiles(ai.files);
+    return`<div class="chase-item" id="chase-item-${ai.id}">
+      <div style="display:flex;align-items:flex-start;gap:12px">
+        <button class="chase-tick" type="button" id="tick-${ai.id}"
+          onclick="event.stopPropagation();toggleChaseSent('${ai.id}','${sup.id}')"
+          title="Mark as sent — advances to ${nextStatus}"
+          style="border:none;background:none;padding:0;cursor:pointer">
+        </button>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:13px;font-weight:600;color:var(--text1);margin-bottom:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
+            title="${htmlEsc(ai.description)}">${ai.description}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:6px">
+            <span><i class="ti ti-user" style="margin-right:3px"></i>${sup.contact||sup.name}</span>
+            <span><i class="ti ti-file-description" style="margin-right:3px"></i>LS Amendment ${lsaFile?fmtDate(lsaFile.date):'—'}</span>
+          </div>
+          <div style="font-size:11px;color:var(--text3);background:var(--bg3);padding:5px 8px;border-radius:6px;border-left:2px solid var(--amber)">
+            Send LS Amendment to Supplier
+          </div>
+          <div style="font-size:10px;color:var(--text3);margin-top:5px;font-family:'DM Mono',monospace">
+            Tick when sent → status advances to <em>${nextStatus}</em>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" style="flex-shrink:0" onclick="openAIFromChase('${ai.id}','${sup.id}')" title="Open AI detail">
+          <i class="ti ti-external-link"></i>
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openAIFromChase(aiId,supId){
+  // Close chase panel, open AI panel
+  closeChasePanel();
+  openAIPanel(aiId,supId);
+}
+
+async function toggleChaseSent(aiId,supId){
+  const sup=DB.suppliers.find(x=>x.id===supId);
+  const ai=sup&&sup.ais.find(x=>x.id===aiId);
+  if(!ai||!sup){showToast('Could not find AI — try refreshing','ti-alert-circle',true);return;}
+  const tickEl=document.getElementById('tick-'+aiId);
+  if(tickEl)tickEl.innerHTML='<i class="ti ti-loader-2" style="font-size:11px;color:var(--text3);animation:spin .7s linear infinite"></i>';
+  setSS('busy','Saving…');
+  try{
+    const nextStatus=computeNextAwaitingFromFiles(ai.files);
+    await sbPatch('ais',ai.id,{status:nextStatus,last_action:today()});
+    ai.status=nextStatus;ai.last_action=today();
+    const markerAction=SENT_MARKER+' — '+nextStatus;
+    const res=await sbPost('ai_timeline',{ai_id:ai.id,action:markerAction,date:today()});
+    if(res&&res[0])ai.timeline.unshift({id:res[0].id,action:markerAction,date:today()});
+    await sbPatch('suppliers',sup.id,{last_update:today()});sup.lastUpdate=today();
+    setSS('ok','Saved');
+    showToast(ai.description.slice(0,28)+' → '+nextStatus,'ti-check');
+  }catch(e){
+    setSS('err','Error');
+    showToast('Error: '+e.message.slice(0,50),'ti-alert-circle',true);
+  }
+  updateChaseBadge();
+  renderChaseList();
+  if(currentView==='detail')openSupplier(supId);
+  else if(currentView==='ai-overview')renderGlobalAIs();
+  else if(currentView==='overview')renderOverview();
+}
+
+async function markAllChaseSent(){
+  const items=getChaseItems();
+  if(!items.length)return;
+  setSS('busy','Saving…');
+  const updatedSups=new Set();
+  for(const {ai,sup} of items){
+    try{
+      const nextStatus=computeNextAwaitingFromFiles(ai.files);
+      await sbPatch('ais',ai.id,{status:nextStatus,last_action:today()});
+      ai.status=nextStatus;ai.last_action=today();
+      const markerAction=SENT_MARKER+' — '+nextStatus;
+      const res=await sbPost('ai_timeline',{ai_id:ai.id,action:markerAction,date:today()});
+      if(res&&res[0])ai.timeline.unshift({id:res[0].id,action:markerAction,date:today()});
+      updatedSups.add(sup);
+    }catch(e){console.error('markAll error',ai.id,e);}
+  }
+  for(const sup of updatedSups){
+    try{await sbPatch('suppliers',sup.id,{last_update:today()});sup.lastUpdate=today();}catch(e){}
+  }
+  setSS('ok','Saved');
+  updateChaseBadge();
+  renderChaseList();
+  if(currentView==='detail'&&CP.sup) openSupplier(CP.sup.id);
+  else if(currentView==='ai-overview') renderGlobalAIs();
+  else if(currentView==='overview') renderOverview();
+  showToast('All amendments marked as sent','ti-checks');
+}
+
+/* ══ DELETE ══ */
+async function deleteSupplier(sid){
+  const s=DB.suppliers.find(x=>x.id===sid);if(!s)return;
+  if(!confirm(`Delete "${s.name}" and ALL their AIs?\nThis cannot be undone.`))return;
+  setSS('busy','Deleting…');
+  try{await sbDel('suppliers',sid);DB.suppliers=DB.suppliers.filter(x=>x.id!==sid);setSS('ok','Deleted');showView('overview');showToast(s.name+' deleted','ti-trash');}
+  catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+}
+async function deleteAI(aiId,supId){
+  const s=DB.suppliers.find(x=>x.id===supId);const a=s&&s.ais.find(x=>x.id===aiId);if(!a)return;
+  if(!confirm(`Delete AI:\n"${a.description}"?\nThis cannot be undone.`))return;
+  setSS('busy','Deleting…');
+  try{
+    await sbDel('ais',aiId);s.ais=s.ais.filter(x=>x.id!==aiId);
+    await sbPatch('suppliers',supId,{last_update:today()});s.lastUpdate=today();
+    setSS('ok','Deleted');
+    // Close the detail panel if it's showing the deleted AI
+    if(CP.ai&&CP.ai.id===aiId) closePanel();
+    if(currentView==='detail')openSupplier(supId);
+    else if(currentView==='ai-overview')renderGlobalAIs();
+    showToast('AI deleted','ti-trash');
+  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+}
+
+/* ══ ANALYTICS ══ */
+function renderAnalytics(){
+  const el=document.getElementById('analytics-content');const sups=DB.suppliers;
+  el.innerHTML=`
+    <div class="analytics-filter">
+      <span style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.05em;flex-shrink:0">View:</span>
+      <button class="btn btn-primary btn-sm" id="a-btn-all" onclick="setAView('all')">All Suppliers</button>
+      ${sups.map(s=>`<button class="btn btn-ghost btn-sm a-sbtn" id="a-btn-${s.id}" onclick="setAView('${s.id}')">${s.name}</button>`).join('')}
+    </div>
+    <div class="analytics-grid" id="a-charts"></div>`;
+  renderACharts('all');
+}
+function setAView(v){
+  document.querySelectorAll('.a-sbtn,#a-btn-all').forEach(b=>{b.classList.remove('btn-primary');b.classList.add('btn-ghost');});
+  const t=document.getElementById('a-btn-'+v);if(t){t.classList.remove('btn-ghost');t.classList.add('btn-primary');}
+  renderACharts(v);
+}
+function renderACharts(view){
+  const el=document.getElementById('a-charts');if(!el)return;
+  const sups=view==='all'?DB.suppliers:[DB.suppliers.find(s=>s.id===view)].filter(Boolean);
+  const allAIs=sups.flatMap(s=>s.ais);const total=allAIs.length||1;
+  const awaiting=allAIs.filter(a=>AWAITING_STATUSES.includes(a.status)).length;
+  const review=allAIs.filter(a=>a.status==='Pending Review').length;
+  const completed=allAIs.filter(a=>a.status==='Completed').length;
+  const pieData=[{label:'Awaiting Draft',val:awaiting,color:'var(--red)'},{label:'Pending Review',val:review,color:'var(--blue)'},{label:'Completed',val:completed,color:'var(--green)'}];
+  const maxAwt=Math.max(...DB.suppliers.map(s=>s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length),1);
+  el.innerHTML=`
+  <div class="chart-card" style="grid-column:span 2">
+    <div class="chart-title">Completion Rate per Supplier</div>
+    <div class="chart-sub">${view==='all'?'All suppliers':'Selected supplier'} · green = % completed</div>
+    <div>${sups.map(s=>{
+      const pct=supPct(s);const done=s.ais.filter(a=>a.status==='Completed').length;const rev=s.ais.filter(a=>a.status==='Pending Review').length;const awt=s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length;
+      return`<div class="bar-row">
+        <div class="bar-label" title="${s.name}">${s.name}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--green)"></div></div>
+        <div class="bar-val">${pct}%</div>
+        <div style="display:flex;gap:6px;margin-left:8px;font-size:10px;font-family:'DM Mono',monospace;flex-shrink:0">
+          <span style="color:var(--green)">${done}✓</span><span style="color:var(--blue)">${rev}⏳</span><span style="color:var(--red)">${awt}⏸</span>
+        </div>
+      </div>`;}).join('')}
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">Overall Rollout Status</div>
+    <div class="chart-sub">${allAIs.length} AIs total</div>
+    <div class="pie-wrap">
+      ${buildPie(pieData,total,130)}
+      <div class="pie-legend">
+        ${pieData.map(d=>`<div class="leg-row"><div class="leg-dot" style="background:${d.color}"></div><span style="flex:1;font-size:11px">${d.label}</span><span style="font-family:'DM Mono',monospace;font-size:13px;color:var(--text1);font-weight:700">${d.val}</span><span style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);margin-left:6px;width:32px;text-align:right">${total?Math.round(d.val/total*100):0}%</span></div>`).join('')}
+      </div>
+    </div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">Awaiting Draft per Supplier</div>
+    <div class="chart-sub">AIs still outstanding</div>
+    ${sups.map(s=>{const n=s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length;return`<div class="bar-row"><div class="bar-label" title="${s.name}">${s.name}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(n/maxAwt*100)}%;background:var(--red)"></div></div><div class="bar-val">${n}</div></div>`;}).join('')}
+  </div>
+  <div class="chart-card">
+    <div class="chart-title">Per-Supplier Status Breakdown</div>
+    <div class="chart-sub">Stacked distribution</div>
+    ${sups.map(s=>{const n=s.ais.length||1;const cP=Math.round(s.ais.filter(a=>a.status==='Completed').length/n*100);const rP=Math.round(s.ais.filter(a=>a.status==='Pending Review').length/n*100);const aP=Math.round(s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length/n*100);
+      return`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:11px;font-weight:600;color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px">${s.name}</span><span style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace">${s.ais.length}</span></div>
+      <div style="height:10px;background:var(--bg4);border-radius:5px;overflow:hidden;display:flex">
+        <div style="width:${cP}%;background:var(--green)"></div><div style="width:${rP}%;background:var(--blue)"></div><div style="width:${aP}%;background:var(--red)"></div>
+      </div></div>`;}).join('')}
+    <div style="display:flex;gap:12px;margin-top:6px;font-size:10px;font-family:'DM Mono',monospace;flex-wrap:wrap">
+      <span><span style="display:inline-block;width:9px;height:9px;background:var(--green);border-radius:2px;margin-right:4px"></span>Complete</span>
+      <span><span style="display:inline-block;width:9px;height:9px;background:var(--blue);border-radius:2px;margin-right:4px"></span>Review</span>
+      <span><span style="display:inline-block;width:9px;height:9px;background:var(--red);border-radius:2px;margin-right:4px"></span>Awaiting</span>
+    </div>
+  </div>`;
+}
+function buildPie(segs,total,size){
+  if(!total)return`<svg width="${size}" height="${size}"></svg>`;
+  const cx=size/2,cy=size/2,r=size/2-8;let angle=-Math.PI/2,paths='';
+  segs.forEach(seg=>{if(!seg.val)return;const slice=2*Math.PI*(seg.val/total);const x1=cx+r*Math.cos(angle),y1=cy+r*Math.sin(angle);const x2=cx+r*Math.cos(angle+slice),y2=cy+r*Math.sin(angle+slice);paths+=`<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${slice>Math.PI?1:0},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${seg.color}" opacity="0.9"/>`;angle+=slice;});
+  const cpct=total?Math.round((segs.find(s=>s.label==='Completed')?.val||0)/total*100):0;
+  return`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="flex-shrink:0"><circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--bg4)"/>${paths}<circle cx="${cx}" cy="${cy}" r="${r*0.5}" fill="var(--bg2)"/><text x="${cx}" y="${cy-5}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--text1)" font-family="Inter,sans-serif">${cpct}%</text><text x="${cx}" y="${cy+9}" text-anchor="middle" font-size="8.5" fill="var(--text3)" font-family="DM Mono,monospace">COMPLETE</text></svg>`;
+}
+
+/* ══ SEED DEMO DATA ══ */
+async function seedDemoData(){
+  if(!confirm('This will wipe all existing data and insert 11 real suppliers. Continue?'))return;
+  document.getElementById('export-menu').classList.remove('open');
+  showLoading('Seeding data — please wait…');
+  showToast('Run AI_Tracker_Real_Data.sql in Supabase SQL Editor for full seed','ti-info-circle');
+  hideLoading();
+}
+
+/* ══ EXPORT / IMPORT ══ */
+function exportJSON(){const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='AI_Tracker_Backup_'+today()+'.json';a.click();URL.revokeObjectURL(url);document.getElementById('export-menu').classList.remove('open');showToast('JSON exported','ti-download');}
+function exportCSV(){const rows=[['Supplier','Country','Description','Range','Status','Version','Last Action']];DB.suppliers.forEach(s=>s.ais.forEach(ai=>rows.push([s.name,s.country,ai.description,ai.range,ai.status,ai.version,ai.last_action])));const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const blob=new Blob([csv],{type:'text/csv'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='AI_Tracker_'+today()+'.csv';link.click();URL.revokeObjectURL(url);document.getElementById('export-menu').classList.remove('open');showToast('CSV exported','ti-file-type-csv');}
+function handleImport(e){const file=e.target.files[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{try{const imp=JSON.parse(ev.target.result);if(imp.suppliers&&Array.isArray(imp.suppliers)){DB=imp;renderOverview();showToast('Loaded (view only — not saved to DB)','ti-info-circle');}else showToast('Invalid format','ti-x',true);}catch{showToast('Parse failed','ti-x',true);}};reader.readAsText(file);e.target.value='';}
+
+/* ══ MODAL / UI ══ */
+function openModal(id){document.getElementById(id).classList.add('open');}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function toggleExportMenu(){document.getElementById('export-menu').classList.toggle('open');}
+document.addEventListener('click',e=>{
+  ['modal-add-sup','modal-edit-sup','modal-add-ai','modal-score'].forEach(id=>{const m=document.getElementById(id);if(m&&m.classList.contains('open')&&e.target===m)closeModal(id);});
+  const em=document.getElementById('export-menu');if(em&&em.classList.contains('open')&&!document.getElementById('export-btn').contains(e.target))em.classList.remove('open');
+});
+function showLoading(msg){document.getElementById('loading-text').textContent=msg||'Loading…';document.getElementById('loading-overlay').classList.remove('hidden');}
+function hideLoading(){document.getElementById('loading-overlay').classList.add('hidden');}
+function handleSearch(v){if(currentView==='overview')renderSuppliers();}
+
+/* ══ THEME ══ */
+function toggleTheme(){const cur=document.body.getAttribute('data-theme');if(cur==='light'){document.body.removeAttribute('data-theme');localStorage.setItem('ai-theme','dark');}else{document.body.setAttribute('data-theme','light');localStorage.setItem('ai-theme','light');}}
+(function(){if(localStorage.getItem('ai-theme')==='light')document.body.setAttribute('data-theme','light');})();
+
+/* ══ TOAST ══ */
+let toastT;
+function showToast(msg,icon,isErr){
+  document.getElementById('toast-msg').textContent=msg;
+  document.getElementById('toast-icon').className='ti '+(icon||'ti-info-circle');
+  const t=document.getElementById('toast');t.className='toast'+(isErr?' err':'');t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),isErr?4000:2600);
+}
+
+/* ══ SUPABASE: add score column if missing ══ */
+async function ensureScoreColumn(){
+  try{await sbGet('ai_files','?limit=1&select=score');}
+  catch(e){console.log('score column may not exist yet — run ALTER TABLE ai_files ADD COLUMN IF NOT EXISTS score integer;');}
+}
+
+/* ══ INIT ══ */
+async function init(){
+  // Clear old localStorage chase-state (no longer used — frees storage quota)
+  try{localStorage.removeItem('chase-state');}catch(e){}
+  await hubRestore();
+  showLoading('Connecting to database…');
+  const ok=await loadFromSupabase();
+  hideLoading();
+  showView('overview');
+  if(ok)startAutoRefresh();
+  await ensureScoreColumn();
+  if(hubSupported&&!hubReady)showToast(hubHandle?'Click AI Hub (top bar) to reconnect the folder':'Click AI Hub (top bar) to connect the folder','ti-folder',false);
+}
+init();
+</script>
+</body>
+</html>
