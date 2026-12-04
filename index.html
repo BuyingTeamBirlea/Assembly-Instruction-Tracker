@@ -110,13 +110,13 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg0
 .b-grey{background:var(--bg3);color:var(--text3);border:1px solid var(--border2)}
 
 /* METRICS */
-.metrics-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:22px}
+.metrics-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-bottom:22px}
 .metric-card{background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;position:relative;overflow:hidden;transition:border .2s,transform .15s}
 .metric-card:hover{border-color:var(--border3);transform:translateY(-1px)}
 .metric-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
 .mc-accent::before{background:var(--accent)}.mc-grey::before{background:var(--grey)}
 .mc-red::before{background:var(--red)}.mc-blue::before{background:var(--blue)}
-.mc-green::before{background:var(--green)}.mc-gold::before{background:var(--gold)}
+.mc-green::before{background:var(--green)}.mc-gold::before{background:var(--gold)}.mc-purple::before{background:var(--purple)}
 .metric-val{font-family:'Inter',sans-serif;font-size:28px;font-weight:700;color:var(--text1);line-height:1}
 .metric-label{font-size:10px;color:var(--text3);margin-top:5px;font-family:'DM Mono',monospace;letter-spacing:.05em;text-transform:uppercase}
 .metric-icon{position:absolute;top:13px;right:13px;font-size:18px;color:var(--border3)}
@@ -216,6 +216,13 @@ body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg0
 .drop-zone:hover{border-color:var(--accent)}
 .drop-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
 
+.drop-zone2{background:var(--bg3);border:2px dashed var(--border3);border-radius:10px;padding:14px 10px;text-align:center;cursor:pointer;transition:all .15s}
+.drop-zone2:hover{border-color:var(--accent)}
+.drop-zone2.over{border-color:var(--green);background:var(--green-bg)}
+.drop-zone2.disabled{opacity:.45;cursor:not-allowed}
+.drag-chip{display:flex;align-items:center;gap:8px;padding:7px 8px;background:var(--bg3);border:1px solid var(--border2);border-radius:8px;margin-bottom:5px;font-size:12px;color:var(--text1);cursor:grab}
+.drag-chip:active{cursor:grabbing}
+.drag-chip:hover{border-color:var(--purple)}
 /* CHECKLIST */
 .cl-item{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
 .cl-item:last-child{border-bottom:none}
@@ -338,6 +345,9 @@ svg text{font-family:'Inter',sans-serif}
       </div>
       <button class="nav-sub" id="nav-sub-review" onclick="showAIView('review')">
         <i class="ti ti-eye"></i> Pending Review
+      </button>
+      <button class="nav-sub" id="nav-sub-send" onclick="showAIView('send')">
+        <i class="ti ti-send"></i> Send Amendment
       </button>
       <button class="nav-sub" id="nav-sub-completed" onclick="showAIView('completed')">
         <i class="ti ti-circle-check"></i> Completed
@@ -503,7 +513,7 @@ svg text{font-family:'Inter',sans-serif}
         <div style="font-family:'Inter',sans-serif;font-size:17px;font-weight:700;color:var(--text1);margin-bottom:2px">
           <i class="ti ti-send" style="margin-right:8px;color:var(--amber)"></i>Send Amendments List
         </div>
-        <div style="font-size:12px;color:var(--text3)">AIs with LS Amendment — Send Amendments to Factory</div>
+        <div style="font-size:12px;color:var(--text3)">LS amendments ready to send to suppliers</div>
       </div>
       <button class="btn btn-ghost" style="padding:5px 10px;flex-shrink:0;margin-left:8px" onclick="closeChasePanel()"><i class="ti ti-x"></i></button>
     </div>
@@ -596,6 +606,18 @@ svg text{font-family:'Inter',sans-serif}
     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
       <button class="btn btn-ghost" onclick="closeModal('modal-score')">Cancel</button>
       <button class="btn btn-primary" id="score-submit-btn" onclick="doScoreSubmit()"><i class="ti ti-check"></i> Submit Score</button>
+    </div>
+  </div>
+</div>
+
+<!-- COMPLETE modal -->
+<div class="modal-overlay" id="modal-complete">
+  <div class="modal-box" style="width:480px">
+    <div class="modal-title"><i class="ti ti-circle-check" style="color:var(--green)"></i> Mark AI Complete</div>
+    <div id="complete-modal-body"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-complete')">Cancel</button>
+      <button class="btn btn-primary" id="complete-btn" onclick="doComplete()" style="background:var(--green)"><i class="ti ti-check"></i> Complete</button>
     </div>
   </div>
 </div>
@@ -695,12 +717,7 @@ const spClean=v=>{const t=String(v||'').replace(/[\x00-\x1f"*:<>?\/\\|#%]/g,'-')
 const dirOf=p=>p.split('/').slice(0,-1).join('/');
 const baseOf=p=>p.split('/').pop();
 const encPath=p=>p.split('/').map(encodeURIComponent).join('/');
-function aiIsComplete(ai){
-  if(ai.status==='Completed')return true;
-  const fs=ai.files||[];const last=fs[fs.length-1];
-  return !!last&&(last.label==='approved'||last.label==='final');
-}
-function aiStage(ai){return aiIsComplete(ai)?STAGE_DONE:STAGE_WIP;}
+function aiStage(ai){return ai.status==='Completed'?STAGE_DONE:STAGE_WIP;}
 function aiRange(ai){const r=String(ai.range||'').trim();return(!r||r==='—'||r==='-')?'No Range':spClean(r);}
 function aiFolder(ai){return[aiStage(ai),aiRange(ai),spClean(ai.description)].join('/');}
 function spFileURL(rel){const u=SP_SITE+encPath(HUB_ROOT+'/'+rel);return/\.(docx?|xlsx?|pptx?)$/i.test(rel)?u+'?web=1':u;}
@@ -780,13 +797,102 @@ function findFileById(fid){
   for(const s of DB.suppliers)for(const a of s.ais){const x=(a.files||[]).find(y=>y.id===fid);if(x)return x;}
   return null;
 }
+// Open: local AI Hub copy for PDFs/images (instant, no sync wait), SharePoint for Office files or if not on this PC
 function openAIFile(fid){
   const f=findFileById(fid);if(!f)return;
-  const r=recentUploads.get(fid);
-  if(r&&Date.now()-r.t<120000&&/\.(pdf|png|jpe?g)$/i.test(f.name)){window.open(URL.createObjectURL(r.file),'_blank');return;}
+  const ext=fileExt(f.name);
+  const inline=/^\.(pdf|png|jpe?g|gif|webp|txt)$/.test(ext);
+  if(inline&&(recentUploads.has(fid)||(f.sp_path&&hubReady))){
+    const w=window.open('','_blank'); // open now so the popup blocker allows it
+    (async()=>{
+      try{
+        const r=recentUploads.get(fid);
+        const file=r?r.file:await hubReadFile(f.sp_path);
+        const blob=new Blob([file],{type:MIME[ext]||file.type});
+        if(w){w.location.href=URL.createObjectURL(blob);}
+      }catch(e){
+        if(f.sp_path){if(w)w.location.href=spFileURL(f.sp_path);}
+        else if(f.storage_path){if(w)w.location.href=getFileURL(f.storage_path);}
+        else{if(w)w.close();showToast('File not found','ti-alert-circle',true);}
+      }
+    })();
+    return;
+  }
   if(f.sp_path){window.open(spFileURL(f.sp_path),'_blank');return;}
   if(f.storage_path){window.open(getFileURL(f.storage_path),'_blank');return;}
   showToast('No file attached','ti-alert-circle',true);
+}
+
+/* ══ AI HUB CHECK — relink moved files, add files dropped straight into SharePoint ══ */
+async function hubWalk(dir,rel,out,depth){
+  for await(const [name,h] of dir.entries()){
+    const p=rel?rel+'/'+name:name;
+    if(h.kind==='file')out.push(p);
+    else if(depth<4)await hubWalk(h,p,out,depth+1);
+  }
+}
+function guessLabel(name){
+  const n=draftNumFromName(name);if(!n)return'';
+  if(/amend|\bLS\b/i.test(name))return'a'+n+'s';
+  if(/final/i.test(name))return'final';
+  return'd'+n;
+}
+let _hubCheck=null;
+async function hubCheck(){
+  if(!hubReady)return;
+  hubProgress('Scanning AI Hub…');
+  await withBusy(async()=>{
+    const all=[];
+    for(const stage of[STAGE_WIP,STAGE_DONE]){const d=await hubTryDir(stage);if(d)await hubWalk(d,stage,all,1);}
+    const present=new Set(all);
+    const byBase={};all.forEach(p=>{(byBase[baseOf(p)]=byBase[baseOf(p)]||[]).push(p);});
+    const tracked=new Set();const missing=[],relink=[],untracked=[];
+    DB.suppliers.forEach(s=>s.ais.forEach(a=>(a.files||[]).forEach(f=>{
+      if(!f.sp_path)return;tracked.add(f.sp_path);
+      if(present.has(f.sp_path))return;
+      const c=byBase[baseOf(f.sp_path)]||[];
+      if(c.length===1&&!c[0].includes('/~'))relink.push({f,to:c[0]});else missing.push({a,f});
+    })));
+    relink.forEach(r=>tracked.add(r.to));
+    DB.suppliers.forEach(s=>s.ais.forEach(a=>{
+      const folder=aiFolder(a);
+      all.filter(p=>dirOf(p)===folder&&!tracked.has(p)&&!/^(~\$|\.|desktop\.ini$)/i.test(baseOf(p))).forEach(p=>untracked.push({a,s,p}));
+    }));
+    _hubCheck={missing,relink,untracked,total:all.length};
+  });
+  renderHubModal(true);
+  const c=_hubCheck;hubProgress(`Checked ${c.total} files in AI Hub.`);
+}
+async function hubFixAll(){
+  const c=_hubCheck;if(!c)return;
+  let n=0;
+  await withBusy(async()=>{
+    for(const r of c.relink){try{await sbPatch('ai_files',r.f.id,{sp_path:r.to});r.f.sp_path=r.to;n++;}catch(e){console.warn(e);}}
+    const touched=new Map();
+    for(const u of c.untracked){
+      try{
+        const file=await hubReadFile(u.p);const name=baseOf(u.p);const label=guessLabel(name);
+        const entry={ai_id:u.a.id,name,type:fileExt(name).slice(1)||'pdf',size:(file.size/1024/1024).toFixed(1)+' MB',date:(new Date(file.lastModified||Date.now())).toISOString().slice(0,10),label,storage_path:'',sp_path:u.p,score:null};
+        const res=await sbPost('ai_files',entry);
+        if(res&&res[0]){u.a.files.push({...entry,id:res[0].id,created_at:res[0].created_at});touched.set(u.a,u.s);n++;}
+      }catch(e){console.warn('add untracked',u.p,e);}
+    }
+    for(const[a,s]of touched){if(a.status!==ST_DONE&&aiState(a).hasDrafts){try{await syncStatus(a,s,'Files found in AI Hub');}catch(e){}}}
+  });
+  _hubCheck=null;renderHubModal(true);hubProgress(`Fixed ${n} file link(s).`);
+  updateChaseBadge();rerenderAfterBulk();if(CP.ai&&CP.tab==='files')renderTab();
+}
+function hubCheckHTML(){
+  const c=_hubCheck;if(!c)return'';
+  const li=(t)=>`<div style="font-size:11px;color:var(--text2);font-family:'DM Mono',monospace;padding:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t}</div>`;
+  const fixable=c.relink.length+c.untracked.length;
+  return`<div style="margin-top:12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;max-height:240px;overflow:auto">
+    <div style="font-size:12px;color:var(--text1);font-weight:600;margin-bottom:6px">${fixable||c.missing.length?'Found:':'Every tracked file opens correctly.'}</div>
+    ${c.relink.length?`<div style="font-size:11px;color:var(--text3);margin-top:4px">${c.relink.length} moved — will relink:</div>`+c.relink.slice(0,20).map(r=>li(htmlEsc(r.to))).join(''):''}
+    ${c.untracked.length?`<div style="font-size:11px;color:var(--text3);margin-top:4px">${c.untracked.length} in AI Hub but not on the tracker — will add:</div>`+c.untracked.slice(0,30).map(u=>li(htmlEsc(u.p))).join(''):''}
+    ${c.missing.length?`<div style="font-size:11px;color:var(--amber);margin-top:4px">${c.missing.length} not found on this PC (may still be syncing, or deleted in SharePoint):</div>`+c.missing.slice(0,30).map(m=>li(htmlEsc(m.f.sp_path))).join(''):''}
+    ${fixable?`<button class="btn btn-primary btn-sm" style="margin-top:8px" onclick="hubFixAll()"><i class="ti ti-link"></i> Fix ${fixable}</button>`:''}
+  </div>`;
 }
 
 // Keep folders matching status/range/name — runs after loads and status changes
@@ -916,7 +1022,8 @@ function renderHubModal(keepProgress){
        <div style="display:flex;gap:8px;flex-wrap:wrap">
          <a class="btn btn-ghost btn-sm" href="${spFolderURL('')}" target="_blank" style="text-decoration:none"><i class="ti ti-external-link"></i> Open in SharePoint</a>
          <button class="btn btn-ghost btn-sm" onclick="hubReconcileAll().then(n=>{if(!n)showToast('All folders already in place','ti-check');})"><i class="ti ti-arrows-sort"></i> Tidy folders now</button>
-       </div>
+         <button class="btn btn-ghost btn-sm" onclick="hubCheck()"><i class="ti ti-file-search"></i> Check all files open</button>
+       </div>${hubCheckHTML()}
        <div style="border-top:1px solid var(--border2);margin-top:14px;padding-top:12px">
          <div style="font-size:12px;color:var(--text1);font-weight:600;margin-bottom:4px">Files still in Supabase: ${pending}</div>
          <p style="${p}">${pending?'Moves them into AI Hub and deletes them from Supabase storage.':'All tracked files are in AI Hub. Anything left in the Supabase bucket is untracked, so you can empty the <em>ai-files</em> bucket from the Supabase dashboard.'}</p>
@@ -964,13 +1071,15 @@ async function loadFromSupabase(){
     const aiMap={};
     ais.forEach(a=>{aiMap[a.id]={id:a.id,supplier_id:a.supplier_id,sku:a.sku||'—',description:a.description,range:a.range,status:a.status,version:a.version,last_action:a.last_action,timeline:[],files:[],checklist:{}};});
     timelines.forEach(t=>{if(aiMap[t.ai_id])aiMap[t.ai_id].timeline.push({id:t.id,action:t.action,date:t.date});});
-    files.forEach(f=>{if(aiMap[f.ai_id])aiMap[f.ai_id].files.push({id:f.id,name:f.name,type:f.type,size:f.size,date:f.date,label:f.label,storage_path:f.storage_path||'',sp_path:f.sp_path||'',score:f.score||null});});
+    files.forEach(f=>{if(aiMap[f.ai_id])aiMap[f.ai_id].files.push({id:f.id,name:f.name,type:f.type,size:f.size,date:f.date,created_at:f.created_at||'',label:f.label||'',storage_path:f.storage_path||'',sp_path:f.sp_path||'',score:f.score||null});});
     checklists.forEach(c=>{if(aiMap[c.ai_id])aiMap[c.ai_id].checklist={id:c.id,layout:c.layout,branding:c.branding,hardware:c.hardware,assembly:c.assembly,warnings:c.warnings,formatting:c.formatting,translations:c.translations};});
     DB.suppliers=suppliers.map(s=>({id:s.id,name:s.name,country:s.country,contact:s.contact,email:s.email,lastContacted:s.last_contacted,notes:s.notes,lastUpdate:s.last_update,ais:ais.filter(a=>a.supplier_id===s.id).map(a=>aiMap[a.id])}));
     applySupOrder(); // keep for compatibility
     initRingOrder(); // build/restore display order for rings
-    // Auto-correct statuses based on file labels for any AI in an awaiting state
-    await runAutoStatusAll();
+    // Line statuses up with the files on each card (and convert old LS Amendment labels)
+    await workflowPassAll();
+    // Keep an open item card pointing at the fresh data
+    if(CP.ai){const s2=DB.suppliers.find(x=>x.id===CP.sup.id);const a2=s2&&s2.ais.find(x=>x.id===CP.ai.id);if(a2){CP.ai=a2;CP.sup=s2;}}
     updateChaseBadge();
     hubQueueReconcile(); // move any AI folders whose status/range changed
     setSS('ok','Connected');
@@ -990,172 +1099,152 @@ async function manualRefresh(){
 }
 
 function rerenderCurrentView(){
+  updateChaseBadge();
   if(currentView==='overview')renderOverview();
+  else if(currentView==='detail'&&detailSupId)openSupplier(detailSupId);
   else if(currentView==='ai-overview')renderGlobalAIs();
   else if(currentView==='analytics')renderAnalytics();
 }
 
 let refreshInterval;
-function startAutoRefresh(){refreshInterval=setInterval(async()=>{if(!isRefreshing){const ok=await loadFromSupabase();if(ok){rerenderCurrentView();document.getElementById('last-sync-time').textContent=nowTime()+' (auto)';}}},60000);}
+function startAutoRefresh(){refreshInterval=setInterval(async()=>{if(!isRefreshing&&!_busy&&!document.querySelector('.modal-overlay.open')){isRefreshing=true;const ok=await loadFromSupabase();isRefreshing=false;if(ok){rerenderCurrentView();if(document.getElementById('ai-panel-overlay').classList.contains('open')&&CP.ai)renderPanel();document.getElementById('last-sync-time').textContent=nowTime()+' (auto)';}}},60000);}
 
 /* ══ COMPUTED ══ */
 function supPct(s){if(!s.ais.length)return 0;return Math.round(s.ais.filter(a=>a.status==='Completed').length/s.ais.length*100);}
 function totals(){
-  let t={suppliers:DB.suppliers.length,ais:0,awaiting:0,review:0,completed:0};
-  DB.suppliers.forEach(s=>s.ais.forEach(a=>{t.ais++;if(AWAITING_STATUSES.includes(a.status))t.awaiting++;if(a.status==='Pending Review')t.review++;if(a.status==='Completed')t.completed++;}));
+  let t={suppliers:DB.suppliers.length,ais:0,awaiting:0,review:0,send:0,completed:0};
+  DB.suppliers.forEach(s=>s.ais.forEach(a=>{t.ais++;if(isAwaiting(a.status))t.awaiting++;if(a.status==='Pending Review')t.review++;if(isSendStatus(a.status))t.send++;if(a.status==='Completed')t.completed++;}));
   t.pct=t.ais?Math.round(t.completed/t.ais*100):0;return t;
 }
-/* ══ STATUS SYSTEM ══ */
-const ALL_STATUSES=[
-  'Awaiting 1st Draft','Awaiting 2nd Draft','Awaiting 3rd Draft',
-  'Awaiting 4th Draft','Awaiting 5th Draft',
-  'Send to Factory',
-  'Pending Review','Completed'
-];
-const AWAITING_STATUSES=ALL_STATUSES.filter(s=>s.startsWith('Awaiting'));
+/* ══ AI WORKFLOW ══
+   One rule set, driven by the files on each item card:
+   - Supplier draft files are labelled d1, d2, d3…           → saved as "[Title] - Draft N"
+   - LS amendment files are labelled aN (not sent) / aNs (sent) → saved as "[Title] - Draft N - LS Amendment"
+   - The approved file on completion is labelled final        → saved as "[Title] - Draft N - FINAL"
+   Status comes from the highest draft number N:
+     no amendment for Draft N        → Pending Review
+     unsent amendment for Draft N    → Send Amendment
+     sent amendment for Draft N      → Awaiting (N+1)th Draft
+   Completed is set by the Mark Complete button and stays until Reopen.
+   AIs with no draft files keep their stored status (older AIs whose drafts pre-date file uploads). */
+const ST_REVIEW='Pending Review',ST_SEND='Send Amendment',ST_DONE='Completed';
+const ORD=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);};
+const awaitingStatus=n=>`Awaiting ${ORD(Math.max(1,n))} Draft`;
+const isAwaiting=s=>/^Awaiting \d+\w\w Draft$/.test(s||'');
+const awaitingNum=s=>{const m=/^Awaiting (\d+)/.exec(s||'');return m?+m[1]:0;};
+const isSendStatus=s=>s===ST_SEND||s==='Send to Factory';
+const ALL_STATUSES=['Awaiting 1st Draft','Awaiting 2nd Draft','Awaiting 3rd Draft','Awaiting 4th Draft','Awaiting 5th Draft',ST_REVIEW,ST_SEND,ST_DONE];
+const AWAITING_STATUSES=ALL_STATUSES.filter(isAwaiting); // kept for dropdowns
 
 function statusBadge(s){
-  if(s==='Completed')return'b-green';
-  if(s==='Pending Review')return'b-blue';
-  if(s==='Send to Factory')return'b-purple';
+  if(s===ST_DONE)return'b-green';
+  if(s===ST_REVIEW)return'b-blue';
+  if(isSendStatus(s))return'b-purple';
   return'b-red';
 }
 
-// Compute what the status SHOULD be based on files present
-function computeStatusFromFiles(files){
-  const draftOrder=['d1','d2','d3','d4','d5'];
-  const nextDraftStatus={d1:'Awaiting 2nd Draft',d2:'Awaiting 3rd Draft',d3:'Awaiting 4th Draft',d4:'Awaiting 5th Draft',d5:'Awaiting 5th Draft'};
-  if(!files||!files.length) return 'Awaiting 1st Draft';
-  // Find highest numbered draft label anywhere in files
-  let highestDraft=null;
-  for(const k of [...draftOrder].reverse()){
-    if(files.some(f=>f.label===k)){highestDraft=k;break;}
-  }
-  const latestFile=files[files.length-1];
-  const latestLabel=latestFile?.label||'';
-  if(!highestDraft && latestLabel!=='lsa') return 'Awaiting 1st Draft';
-  // LSA as latest file → Send to Factory (amendment needs sending to supplier)
-  if(latestLabel==='lsa') return 'Send to Factory';
-  return null;
+function parseLabel(l){
+  l=l||'';let m;
+  if((m=/^d(\d+)$/.exec(l)))return{kind:'draft',n:+m[1]};
+  if((m=/^a(\d+)(s?)$/.exec(l)))return{kind:'amend',n:+m[1],sent:!!m[2]};
+  if(l==='final'||l==='approved')return{kind:'final',n:0};
+  if(l==='lsa')return{kind:'amend',n:0,sent:false,legacy:true};
+  return{kind:'none',n:0};
 }
-
-// Compute what status to set AFTER amendment is sent (when ticked in Send Amendments)
-function computeNextAwaitingFromFiles(files){
-  const draftOrder=['d1','d2','d3','d4','d5'];
-  const nextDraftStatus={d1:'Awaiting 2nd Draft',d2:'Awaiting 3rd Draft',d3:'Awaiting 4th Draft',d4:'Awaiting 5th Draft',d5:'Awaiting 5th Draft'};
-  let highestDraft=null;
-  for(const k of [...draftOrder].reverse()){
-    if((files||[]).some(f=>f.label===k)){highestDraft=k;break;}
-  }
-  if(!highestDraft) return 'Awaiting 2nd Draft';
-  return nextDraftStatus[highestDraft]||'Awaiting 5th Draft';
+function draftNumFromName(name){
+  let m=/Draft\s*(\d+)/i.exec(name||'');if(m)return+m[1];
+  m=/(\d+)\s*(st|nd|rd|th)\s*Draft/i.exec(name||'');return m?+m[1]:0;
 }
-
-// Auto-update status when a file label changes
-async function autoUpdateStatusFromFiles(ai, sup){
-  const files=ai.files||[];
-  if(!files.length) return;
-  const latestFile=files[files.length-1];
-  const latestLabel=latestFile?.label||'';
-  if(latestLabel==='lsa'){
-    // Only set Send to Factory if coming from Pending Review or Completed
-    // Never overwrite Awaiting states or existing Send to Factory
-    if(ai.status==='Send to Factory') return;
-    if(AWAITING_STATUSES.includes(ai.status)) return;
-    if(wasAmendmentSentToSupplier(ai)) return;
-    await applyNewStatus(ai,sup,'Send to Factory','LS Amendment filed — awaiting send to factory');
-    return;
-  }
-  // Draft label (d1–d5) applied: if AI is Awaiting, auto-advance to Pending Review
-  const DRAFT_LABELS=['d1','d2','d3','d4','d5'];
-  if(DRAFT_LABELS.includes(latestLabel) && AWAITING_STATUSES.includes(ai.status)){
-    await applyNewStatus(ai,sup,'Pending Review','Draft labelled — status auto-advanced to Pending Review');
-    return;
-  }
-  // Label cleared on Send to Factory AI: if no LSA file remains, revert to Pending Review
-  if(latestLabel==='' && ai.status==='Send to Factory' && !wasAmendmentSentToSupplier(ai)){
-    const hasLSA=files.some(f=>f.label==='lsa');
-    if(!hasLSA){
-      await applyNewStatus(ai,sup,'Pending Review','LSA label removed — status reverted to Pending Review');
-      return;
-    }
-  }
-  if(!AWAITING_STATUSES.includes(ai.status)) return;
-  const computed=computeStatusFromFiles(files);
-  if(!computed||computed===ai.status) return;
-  await applyNewStatus(ai,sup,computed,'Status auto-updated based on files: '+computed);
+function fileDraftNo(f){const p=parseLabel(f.label);return p.kind==='final'?draftNumFromName(f.name):p.n;}
+function labelText(l,name){
+  const p=parseLabel(l);
+  if(p.kind==='draft')return`Draft ${p.n}`;
+  if(p.kind==='amend')return p.n?`LS Amendment · Draft ${p.n}`:'LS Amendment';
+  if(p.kind==='final')return'FINAL';
+  return'Unlabelled';
 }
+function labelPillClass(l){const p=parseLabel(l);return p.kind==='final'?'fl-approved':p.kind==='amend'?'fl-lsa':p.kind==='draft'?'fl-draft':'';}
 
-async function applyNewStatus(ai, sup, newStatus, logMsg){
-  if(ai.status===newStatus) return;
-  try{
-    await sbPatch('ais',ai.id,{status:newStatus,last_action:today()});
-    ai.status=newStatus;ai.last_action=today();
-    const entry={ai_id:ai.id,action:logMsg||'Status updated to: '+newStatus,date:today()};
+function aiState(ai){
+  const fs=ai.files||[];let N=0;
+  fs.forEach(f=>{const p=parseLabel(f.label);if(p.kind==='draft'||p.kind==='final')N=Math.max(N,fileDraftNo(f));});
+  const amends=N?fs.filter(f=>{const p=parseLabel(f.label);return p.kind==='amend'&&p.n===N;}):[];
+  const unsent=amends.filter(f=>!parseLabel(f.label).sent);
+  return{N,amends,unsent,hasDrafts:N>0};
+}
+// What status should this AI show? fallback = status to use if no draft files remain
+function deriveStatus(ai,fallback){
+  if(ai.status===ST_DONE)return ST_DONE;
+  const s=aiState(ai);
+  if(!s.hasDrafts)return fallback||(isAwaiting(ai.status)?ai.status:awaitingStatus(1));
+  if(s.unsent.length)return ST_SEND;
+  if(s.amends.length)return awaitingStatus(s.N+1);
+  return ST_REVIEW;
+}
+function nextDraftNumber(ai){const s=aiState(ai);return s.N?s.N+1:(awaitingNum(ai.status)||1);}
+function versionText(ai){const n=aiState(ai).N;return n?`Draft ${n}`:'—';}
+
+// Write status/version (only when changed) + timeline entry
+async function setAIState(ai,sup,status,logMsg){
+  const version=versionText(ai);
+  const changed=ai.status!==status;
+  if(!changed&&ai.version===version)return false;
+  const patch=changed?{status,version,last_action:today()}:{version};
+  await sbPatch('ais',ai.id,patch);
+  Object.assign(ai,patch);
+  if(changed){
+    const entry={ai_id:ai.id,action:logMsg||('Status: '+status),date:today()};
     const res=await sbPost('ai_timeline',entry);
-    if(res&&res[0]) ai.timeline.unshift({id:res[0].id,action:entry.action,date:entry.date});
-    sup.lastUpdate=today();await sbPatch('suppliers',sup.id,{last_update:today()});
+    if(res&&res[0])ai.timeline.unshift({id:res[0].id,action:entry.action,date:entry.date});
+    sup.lastUpdate=today();sbPatch('suppliers',sup.id,{last_update:today()}).catch(()=>{});
     hubQueueReconcile();
-  }catch(e){console.error('Auto-status error:',e);}
+  }
+  return changed;
+}
+async function syncStatus(ai,sup,logMsg,fallback){
+  const want=deriveStatus(ai,fallback);
+  return setAIState(ai,sup,want,logMsg?`${logMsg} → ${want}`:`Status: ${want}`);
+}
+async function addTimeline(ai,action){
+  try{const res=await sbPost('ai_timeline',{ai_id:ai.id,action,date:today()});if(res&&res[0])ai.timeline.unshift({id:res[0].id,action,date:today()});}catch(e){console.warn('timeline',e);}
 }
 
 const SENT_MARKER='✓ Amendment sent to supplier';
-
-function wasAmendmentSentToSupplier(ai){
-  return (ai.timeline||[]).some(t=>t.action&&t.action.startsWith(SENT_MARKER));
+// One-off: convert old 'lsa' labels to aN / aNs, then line every AI with draft files up with the rules
+async function workflowPassAll(){
+  for(const sup of DB.suppliers)for(const ai of sup.ais){
+    const fs=ai.files||[];
+    for(const f of fs){
+      if(f.label!=='lsa')continue;
+      const before=fs.filter(x=>x!==f&&parseLabel(x.label).kind==='draft'&&(x.created_at||'')<=(f.created_at||''));
+      let n=before.reduce((m,x)=>Math.max(m,parseLabel(x.label).n),0);
+      if(!n)n=fs.reduce((m,x)=>parseLabel(x.label).kind==='draft'?Math.max(m,parseLabel(x.label).n):m,0);
+      const laterDraft=fs.some(x=>parseLabel(x.label).kind==='draft'&&parseLabel(x.label).n>n);
+      const marker=(ai.timeline||[]).some(t=>t.action&&t.action.startsWith(SENT_MARKER)&&t.date>=(f.date||''));
+      const sent=laterDraft||marker||ai.status===ST_DONE||isAwaiting(ai.status);
+      const label='a'+n+(sent?'s':'');
+      try{await sbPatch('ai_files',f.id,{label});f.label=label;}catch(e){console.warn('lsa migrate',e);}
+    }
+    if(ai.status===ST_DONE||!aiState(ai).hasDrafts)continue;
+    try{await setAIState(ai,sup,deriveStatus(ai),'Status corrected from files → '+deriveStatus(ai));}catch(e){console.warn('workflow pass',e);}
+  }
 }
 
-async function runAutoStatusAll(){
-  const promises=[];
-  DB.suppliers.forEach(sup=>{
-    sup.ais.forEach(ai=>{
-      const files=ai.files||[];
-      if(!files.length) return;
-      const latestFile=files[files.length-1];
-      const latestLabel=latestFile?.label||'';
-      if(latestLabel==='lsa'){
-        // Only auto-set Send to Factory if coming from Pending Review or Completed
-        // Never touch it if already Send to Factory or in an Awaiting state
-        if(ai.status==='Send to Factory') return;
-        if(AWAITING_STATUSES.includes(ai.status)) return;
-        if(wasAmendmentSentToSupplier(ai)) return;
-        promises.push(applyNewStatus(ai,sup,'Send to Factory','LS Amendment filed — awaiting send to factory'));
-        return;
-      }
-      // Draft label (d1–d5) on an Awaiting AI → Pending Review
-      const DRAFT_LABELS=['d1','d2','d3','d4','d5'];
-      if(DRAFT_LABELS.includes(latestLabel) && AWAITING_STATUSES.includes(ai.status)){
-        promises.push(applyNewStatus(ai,sup,'Pending Review','Draft labelled — status auto-corrected to Pending Review'));
-        return;
-      }
-      if(!AWAITING_STATUSES.includes(ai.status)) return;
-      const computed=computeStatusFromFiles(files);
-      if(computed && computed!==ai.status){
-        promises.push(applyNewStatus(ai,sup,computed,'Status auto-corrected based on files: '+computed));
-      }
-    });
-  });
-  if(promises.length) await Promise.all(promises);
-}
-
-// getDraftSuffix kept for backward compat
-function getDraftSuffix(ai){return'';}
-// Maps nav sub-view to matching status string(s)
 function statusForView(sub){
-  const m={
-    'awaiting':'awaiting-all',
-    'awaiting-all':null, // handled specially
-    'awaiting-d1':'Awaiting 1st Draft',
-    'awaiting-d2':'Awaiting 2nd Draft',
-    'awaiting-d3':'Awaiting 3rd Draft',
-    'awaiting-d4':'Awaiting 4th Draft',
-    'awaiting-d5':'Awaiting 5th Draft',
-    'review':'Pending Review',
-    'completed':'Completed'
-  };
-  return m[sub]!==undefined?m[sub]:null;
+  const m={'awaiting-d1':'Awaiting 1st Draft','awaiting-d2':'Awaiting 2nd Draft','awaiting-d3':'Awaiting 3rd Draft',review:ST_REVIEW,completed:ST_DONE};
+  return m[sub]||null;
 }
-function draftKeyForView(sub){return null;} // no longer used
+function matchesSubView(sub,status){
+  if(sub==='awaiting'||sub==='awaiting-all')return isAwaiting(status);
+  if(sub==='awaiting-d4')return isAwaiting(status)&&awaitingNum(status)>=4;
+  if(sub.startsWith('awaiting-d'))return status===statusForView(sub);
+  if(sub==='review')return status===ST_REVIEW;
+  if(sub==='send')return isSendStatus(status);
+  if(sub==='completed')return status===ST_DONE;
+  return true;
+}
+function getDraftSuffix(ai){return'';}
+
 function clPct(cl){
   const KEYS=['layout','branding','hardware','assembly','warnings','formatting','translations'];
   const vs=KEYS.map(k=>cl[k]).filter(v=>v);
@@ -1228,7 +1317,7 @@ function showAIView(sub){
     'awaiting-d2':'Awaiting Draft — 2nd Draft',
     'awaiting-d3':'Awaiting Draft — 3rd Draft',
     'awaiting-d4':'Awaiting Draft — 4th Draft+',
-    review:'Pending Review',completed:'Completed'
+    review:'Pending Review',send:'Send Amendment',completed:'Completed'
   };
   document.getElementById('ai-ov-title').textContent=titles[sub]||'All Assembly Instructions';
   populateGlobalFilters();
@@ -1245,6 +1334,7 @@ function renderMetrics(){
     {l:'Total AIs',v:t.ais,c:'mc-grey',i:'ti-files'},
     {l:'Awaiting Draft',v:t.awaiting,c:'mc-red',i:'ti-clock'},
     {l:'Pending Review',v:t.review,c:'mc-blue',i:'ti-eye'},
+    {l:'Send Amendment',v:t.send,c:'mc-purple',i:'ti-send'},
     {l:'Completed',v:t.completed,c:'mc-green',i:'ti-circle-check'},
     {l:'Overall Progress',v:t.pct+'%',c:'mc-gold',i:'ti-chart-pie'},
   ];
@@ -1302,7 +1392,7 @@ function getFilteredSuppliers(){
     if(ss==='name')return a.name.localeCompare(b.name);
     if(ss==='progress-desc')return supPct(b)-supPct(a);
     if(ss==='progress-asc')return supPct(a)-supPct(b);
-    if(ss==='awaiting')return b.ais.filter(x=>AWAITING_STATUSES.includes(x.status)).length-a.ais.filter(x=>AWAITING_STATUSES.includes(x.status)).length;
+    if(ss==='awaiting')return b.ais.filter(x=>isAwaiting(x.status)).length-a.ais.filter(x=>isAwaiting(x.status)).length;
     if(ss==='review')return b.ais.filter(x=>x.status==='Pending Review').length-a.ais.filter(x=>x.status==='Pending Review').length;
     if(ss==='completed')return b.ais.filter(x=>x.status==='Completed').length-a.ais.filter(x=>x.status==='Completed').length;
     return 0;
@@ -1346,8 +1436,8 @@ function renderRings(){
     const pct=supPct(s);
     const done=s.ais.filter(a=>a.status==='Completed').length;
     const rev=s.ais.filter(a=>a.status==='Pending Review').length;
-    const stf=s.ais.filter(a=>a.status==='Send to Factory').length;
-    const awt=s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length;
+    const stf=s.ais.filter(a=>isSendStatus(a.status)).length;
+    const awt=s.ais.filter(a=>isAwaiting(a.status)).length;
     const pie=ringPie([
       {v:awt,color:'var(--red)'},
       {v:stf,color:'var(--purple)'},
@@ -1367,7 +1457,7 @@ function renderRings(){
         <div class="ring-mini-stats">
           <span class="rms" style="color:var(--red)">${awt} awaiting</span>
           <span class="rms" style="color:var(--text3)"> · </span>
-          ${stf?`<span class="rms" style="color:var(--purple)">${stf} factory</span><span class="rms" style="color:var(--text3)"> · </span>`:''}
+          ${stf?`<span class="rms" style="color:var(--purple)">${stf} to send</span><span class="rms" style="color:var(--text3)"> · </span>`:''}
           <span class="rms" style="color:var(--blue)">${rev} review</span>
           <span class="rms" style="color:var(--text3)"> · </span>
           <span class="rms" style="color:var(--green)">${done} complete</span>
@@ -1455,7 +1545,7 @@ function renderSuppliers(){
     const pct=supPct(s);
     const done=s.ais.filter(a=>a.status==='Completed').length;
     const rev=s.ais.filter(a=>a.status==='Pending Review').length;
-    const awt=s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length;
+    const awt=s.ais.filter(a=>isAwaiting(a.status)).length;
     const ac=avCol(s.name);
     return`<tr onclick="openSupplier('${s.id}')">
       <td><div style="display:flex;align-items:center;gap:10px">
@@ -1477,12 +1567,13 @@ function renderSuppliers(){
 }
 
 /* ══ SUPPLIER DETAIL ══ */
+let detailSupId=null;
 function openSupplier(id){
-  const s=DB.suppliers.find(x=>x.id===id);if(!s)return;
+  const s=DB.suppliers.find(x=>x.id===id);if(!s)return;detailSupId=id;
   const pct=supPct(s);
   const done=s.ais.filter(a=>a.status==='Completed').length;
   const rev=s.ais.filter(a=>a.status==='Pending Review').length;
-  const awt=s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length;
+  const awt=s.ais.filter(a=>isAwaiting(a.status)).length;
   const ac=avCol(s.name);
   document.getElementById('detail-content').innerHTML=`
   <div class="sup-header fadein">
@@ -1555,7 +1646,7 @@ function openSupplier(id){
 function renderAIRows(ais,sid){
   if(!ais.length)return`<tr><td colspan="6" style="text-align:center;padding:28px;color:var(--text3)">No AIs match filters</td></tr>`;
   return ais.map(a=>{
-    const suffix=AWAITING_STATUSES.includes(a.status)?getDraftSuffix(a):'';
+    const suffix=isAwaiting(a.status)?getDraftSuffix(a):'';
     return`<tr onclick="openAIPanel('${a.id}','${sid}')">
       <td style="color:var(--text1);font-weight:500;max-width:260px;overflow:hidden;text-overflow:ellipsis">${a.description}</td>
       <td><span class="range-tag">${a.range}</span></td>
@@ -1612,16 +1703,11 @@ function renderGlobalAIs(){
   const supF=document.getElementById('ai-global-supplier')?.value||'';
   const rangeF=document.getElementById('ai-global-range')?.value||'';
   const sort=document.getElementById('ai-global-sort')?.value||'default';
-  let filterStatuses=null;
-  if(sub==='awaiting'||sub==='awaiting-all') filterStatuses=AWAITING_STATUSES;
-  else if(sub.startsWith('awaiting-d')){const sv=statusForView(sub);filterStatuses=sv?[sv]:AWAITING_STATUSES;}
-  else if(sub==='review') filterStatuses=['Pending Review'];
-  else if(sub==='completed') filterStatuses=['Completed'];
   let rows=[];
   DB.suppliers.forEach(s=>{
     if(supF&&s.id!==supF)return;
     s.ais.forEach(a=>{
-      if(filterStatuses&&!filterStatuses.includes(a.status))return;
+      if(!matchesSubView(sub,a.status))return;
       if(rangeF&&a.range!==rangeF)return;
       if(q&&!a.description.toLowerCase().includes(q)&&!a.range.toLowerCase().includes(q)&&!s.name.toLowerCase().includes(q))return;
       rows.push({...a,supName:s.name,supId:s.id});
@@ -1691,8 +1777,21 @@ function renderTab(){
   if(CP.tab==='overview'){
     const cpct=clPct(a.checklist);
     const col=cpct>=80?'var(--green)':cpct>=50?'var(--amber)':'var(--red)';
-    const fields=[['Description',a.description],['Range',`<span class="range-tag">${a.range}</span>`],['Status',`<span class="badge ${statusBadge(a.status)}">${a.status}</span>`],['Last Action',fmtDate(a.last_action)]];
+    const st=aiState(a);
+    const fields=[['Description',htmlEsc(a.description)],['Range',`<span class="range-tag">${htmlEsc(a.range)}</span>`],['Status',`<span class="badge ${statusBadge(a.status)}">${a.status}</span>`],['Latest Draft',st.N?'Draft '+st.N:'—']];
+    let next;
+    if(a.status===ST_DONE)next={c:'var(--green)',i:'ti-circle-check',t:'Complete',d:'Final file is in AI Hub › '+STAGE_DONE+'.',b:`<button class="btn btn-ghost btn-sm" onclick="reopenAI()"><i class="ti ti-arrow-back-up"></i> Reopen</button>`};
+    else if(isSendStatus(a.status))next={c:'var(--purple)',i:'ti-send',t:`Send Draft ${st.N} amendment to supplier`,d:'Drag the LS amendment into your email, then tick it sent.',b:`<button class="btn btn-primary btn-sm" onclick="closePanel();openChasePanel()"><i class="ti ti-send"></i> Open Send Amendments</button>`};
+    else if(a.status===ST_REVIEW)next={c:'var(--blue)',i:'ti-eye',t:`LS to review Draft ${st.N||''}`,d:'When LS sends back the marked-up version, upload it as an LS Amendment in Files.',b:`<button class="btn btn-ghost btn-sm" onclick="switchTab('files')"><i class="ti ti-upload"></i> Upload LS Amendment</button>`};
+    else next={c:'var(--red)',i:'ti-clock',t:`Waiting for Draft ${nextDraftNumber(a)} from supplier`,d:'When it arrives, drag the attachment from Outlook into Files.',b:`<button class="btn btn-ghost btn-sm" onclick="switchTab('files')"><i class="ti ti-upload"></i> Upload Draft ${nextDraftNumber(a)}</button>`};
+    const manual=!st.hasDrafts&&a.status!==ST_DONE;
     el.innerHTML=`
+      <div style="background:var(--bg2);border:1px solid var(--border);border-left:3px solid ${next.c};border-radius:10px;padding:14px;margin-bottom:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <i class="ti ${next.i}" style="font-size:22px;color:${next.c}"></i>
+        <div style="flex:1;min-width:180px"><div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.05em">Next step</div>
+          <div style="font-size:14px;font-weight:700;color:var(--text1)">${next.t}</div><div style="font-size:11px;color:var(--text3);margin-top:2px">${next.d}</div></div>
+        ${next.b}
+      </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
         ${fields.map(([k,v])=>`<div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px 12px">
           <div style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">${k}</div>
@@ -1704,17 +1803,18 @@ function renderTab(){
           <span style="font-size:12px;color:var(--text2);font-weight:600">Latest Draft Checklist</span>
           <span style="font-family:'Inter',sans-serif;font-size:20px;font-weight:700;color:${col}">${cpct}%</span>
         </div>
-        <div style="height:7px;background:var(--bg4);border-radius:4px;overflow:hidden">
-          <div style="height:100%;width:${cpct}%;background:${col};border-radius:4px"></div>
-        </div>
+        <div style="height:7px;background:var(--bg4);border-radius:4px;overflow:hidden"><div style="height:100%;width:${cpct}%;background:${col};border-radius:4px"></div></div>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="btn btn-ghost btn-sm" onclick="updateAIStatus()"><i class="ti ti-refresh"></i> Update Status</button>
-        <button class="btn btn-ghost btn-sm" onclick="switchTab('checklist')"><i class="ti ti-checklist"></i> Checklist</button>
-        <button class="btn btn-ghost btn-sm" onclick="switchTab('timeline')"><i class="ti ti-list"></i> Timeline</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        ${a.status!==ST_DONE?`<button class="btn btn-primary btn-sm" onclick="openCompleteModal()" style="background:var(--green)"><i class="ti ti-circle-check"></i> Mark Complete</button>`:''}
+        ${manual?`<select class="field-select" style="width:auto;padding:5px 8px;font-size:11px" onchange="setManualStatus(this.value)" title="Set by hand — only for AIs with no draft files yet">
+          ${ALL_STATUSES.filter(x=>x!==ST_SEND&&x!==ST_DONE).map(x=>`<option${x===a.status?' selected':''}>${x}</option>`).join('')}</select>`
+          :`<span style="font-size:11px;color:var(--text3)">${a.status===ST_DONE?'':'Status updates automatically from the files'}</span>`}
+        <button class="btn btn-ghost btn-sm" onclick="switchTab('timeline')" style="margin-left:auto"><i class="ti ti-list"></i> Timeline</button>
       </div>`;
 
   }else if(CP.tab==='timeline'){
+
     const tl=[...(a.timeline||[])].sort((x,y)=>y.date.localeCompare(x.date));
     el.innerHTML=`<div id="tl-list">${tl.length?tl.map((t,i)=>`
       <div class="tl-item" id="tl-item-${t.id||i}">
@@ -1750,63 +1850,74 @@ function renderTab(){
     const files=a.files||[];
     const typeIcons={pdf:'ti-file-type-pdf',doc:'ti-file-word',docx:'ti-file-word',png:'ti-photo',jpg:'ti-photo',jpeg:'ti-photo',xlsx:'ti-file-spreadsheet'};
     const typeClass={pdf:'fi-pdf',doc:'fi-doc',docx:'fi-doc',png:'fi-img',jpg:'fi-img',jpeg:'fi-img'};
-    // Draft version label helpers
-    const draftLabel=v=>{if(!v||v==='')return'';const m={d1:'1st Draft',d2:'2nd Draft',d3:'3rd Draft',d4:'4th Draft',d5:'5th Draft',lsa:'LS Amendment',approved:'Approved',final:'Final'};return m[v]||v;};
-    const draftPillClass=v=>{if(v==='approved')return'fl-approved';if(v==='final')return'fl-final';if(v==='lsa')return'fl-lsa';if(v)return'fl-draft';return''};
-    const scorePillHtml=sc=>{
-      if(sc===null||sc===undefined)return'';
-      const cls=sc>=80?'high':sc>=50?'mid':'low';
-      return`<span class="score-pill ${cls}"><i class="ti ti-award" style="font-size:9px"></i>${sc}%</span>`;
+    const scorePillHtml=sc=>{if(sc===null||sc===undefined)return'';const cls=sc>=80?'high':sc>=50?'mid':'low';return`<span class="score-pill ${cls}"><i class="ti ti-award" style="font-size:9px"></i>${sc}%</span>`;};
+    const st=aiState(a);const nextN=nextDraftNumber(a);const done=a.status===ST_DONE;
+    const hubFolder=aiFolder(a);const title=aiTitle(a);
+    // Newest round first: FINAL, then Draft N amendment, Draft N, Draft N-1 amendment…
+    const rank=f=>{const p=parseLabel(f.label);return p.kind==='final'?1e6:p.kind==='none'?-1:fileDraftNo(f)*10+(p.kind==='amend'?5:0);};
+    const sorted=[...files].sort((x,y)=>rank(y)-rank(x)||(y.created_at||'').localeCompare(x.created_at||''));
+    const maxN=Math.max(st.N,nextN);
+    const labelOpts=f=>{
+      const o=[['','Unlabelled']];
+      for(let n=1;n<=maxN;n++)o.push(['d'+n,'Draft '+n]);
+      for(let n=1;n<=st.N;n++){o.push(['a'+n,`LS Amend. D${n} · to send`]);o.push(['a'+n+'s',`LS Amend. D${n} · sent`]);}
+      if(f.label&&!o.some(x=>x[0]===f.label))o.push([f.label,labelText(f.label)]);
+      return o.map(([v,t])=>`<option value="${v}"${f.label===v?' selected':''}>${t}</option>`).join('');
     };
-    const hubFolder=aiFolder(a);
+    const zone=(kind,ic,head,sub,disabled)=>`<div class="drop-zone2${disabled?' disabled':''}" ${disabled?'':`ondragover="dzOver(event)" ondragenter="dzOver(event)" ondragleave="dzLeave(event)" ondrop="dzDrop(event,'${kind}')" onclick="dzPick('${kind}')"`}>
+        <input type="file" id="dz-input-${kind}" multiple style="display:none" onchange="uploadToAI(this.files,'${kind}')">
+        <i class="ti ${ic}" style="font-size:20px;color:${kind==='draft'?'var(--red)':'var(--purple)'}"></i>
+        <div style="font-size:12px;font-weight:700;color:var(--text1);margin-top:4px">${head}</div>
+        <div style="font-size:10.5px;color:var(--text3);margin-top:3px;line-height:1.4">${sub}</div>
+      </div>`;
+    let upload;
+    if(!hubReady){
+      upload=`<div class="drop-zone" style="cursor:default">
+        <i class="ti ti-folder-off" style="font-size:22px;color:var(--text3);display:block;margin-bottom:6px"></i>
+        <div style="font-size:12px;color:var(--text3);margin-bottom:8px">${hubHandle?'Reconnect the AI Hub folder to upload':'Connect the AI Hub folder to upload'}</div>
+        <button class="btn btn-primary btn-sm" onclick="${hubHandle?'hubReconnect()':'hubPick()'}"><i class="ti ti-plug-connected"></i> ${hubHandle?'Reconnect AI Hub':'Connect AI Hub'}</button></div>`;
+    }else if(done){
+      upload=`<div class="drop-zone" style="cursor:default;font-size:12px;color:var(--text3)">This AI is complete. <a href="#" onclick="reopenAI();return false" style="color:var(--accent2)">Reopen</a> to add more files.</div>`;
+    }else{
+      upload=`<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+        ${zone('draft','ti-mail-down','Drop supplier draft',`Saves as <strong>${htmlEsc(title)} - Draft <span id="dz-n">${nextN}</span></strong>`)}
+        ${zone('amend','ti-pencil-check','Drop LS amendment',st.N?`Saves as <strong>${htmlEsc(title)} - Draft ${st.N} - LS Amendment</strong>`:'Upload the supplier draft first',!st.N)}
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--text3)">
+        Draft number <input type="number" id="dz-draft-no" min="1" value="${nextN}" class="field-input" style="width:56px;padding:3px 6px;font-size:11px" oninput="const s=document.getElementById('dz-n');if(s)s.textContent=this.value||'?'">
+        <span>· drag attachments straight from Outlook, or click to browse</span>
+      </div>`;
+    }
     el.innerHTML=`
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:11px;color:var(--text3)">
         <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${htmlEsc(hubFolder)}"><i class="ti ti-folder"></i> AI Hub › ${htmlEsc(hubFolder.replace(/\//g,' › '))}</span>
         ${files.some(f=>f.sp_path)?`<a class="btn btn-ghost btn-sm" href="${spFolderURL(hubFolder)}" target="_blank" style="text-decoration:none;flex-shrink:0"><i class="ti ti-folder-open"></i> Open folder</a>`:''}
       </div>
-      <div>${files.length?files.map(f=>{
+      <div>${sorted.length?sorted.map(f=>{
         const ext=(f.name.split('.').pop()||'').toLowerCase();
-        const hasURL=f.sp_path||f.storage_path;
-        const lbl=draftLabel(f.label);
-        return`<div class="file-item">
+        const hasURL=f.sp_path||f.storage_path;const p=parseLabel(f.label);
+        const sentPill=p.kind==='amend'?(p.sent?`<span class="file-label-pill fl-approved">sent</span>`:`<span class="file-label-pill fl-draft">to send</span>`):'';
+        return`<div class="file-item"${p.kind==='final'?' style="border-color:var(--green-dim)"':''}>
           <div class="file-icon ${typeClass[ext]||'fi-doc'}"><i class="ti ${typeIcons[ext]||'ti-file'}"></i></div>
           <div style="flex:1;min-width:0">
             <div style="font-size:12px;color:var(--text1);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-              ${hasURL?`<a href="#" onclick="openAIFile('${f.id}');return false;" style="color:var(--text1);text-decoration:none">${htmlEsc(f.name)}</a>`:htmlEsc(f.name)}
-              ${f.storage_path&&!f.sp_path?`<span class="file-label-pill" title="Still stored in Supabase — move it from the AI Hub button" style="opacity:.7">Supabase</span>`:''}
-              ${lbl?`<span class="file-label-pill ${draftPillClass(f.label)}">${lbl}</span>`:''}
-              ${scorePillHtml(f.score)}
+              ${hasURL?`<a href="#" onclick="openAIFile('${f.id}');return false;" style="color:var(--text1);text-decoration:none" title="${htmlEsc(f.name)}">${htmlEsc(f.name)}</a>`:htmlEsc(f.name)}
             </div>
-            <div style="font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:2px">${f.size} · ${fmtDate(f.date)}</div>
+            <div style="margin-top:3px;display:flex;align-items:center;flex-wrap:wrap;gap:2px">
+              <span class="file-label-pill ${labelPillClass(f.label)}" style="margin-left:0">${labelText(f.label)}</span>${sentPill}${scorePillHtml(f.score)}
+              <span style="font-size:10.5px;color:var(--text3);font-family:'DM Mono',monospace;margin-left:6px">${f.size||''} · ${fmtDate(f.date)}</span>
+            </div>
           </div>
-          <select onchange="setFileLabel('${f.id}',this.value)" class="field-select" style="width:116px;padding:4px 6px;font-size:11px">
-            <option value="">Label…</option>
-            <option value="d1"${f.label==='d1'?' selected':''}>1st Draft</option>
-            <option value="d2"${f.label==='d2'?' selected':''}>2nd Draft</option>
-            <option value="d3"${f.label==='d3'?' selected':''}>3rd Draft</option>
-            <option value="d4"${f.label==='d4'?' selected':''}>4th Draft</option>
-            <option value="d5"${f.label==='d5'?' selected':''}>5th Draft</option>
-            <option value="lsa"${f.label==='lsa'?' selected':''}>LS Amendment</option>
-            <option value="approved"${f.label==='approved'?' selected':''}>Approved</option>
-            <option value="final"${f.label==='final'?' selected':''}>Final</option>
-          </select>
-          ${hasURL?`<a href="#" onclick="openAIFile('${f.id}');return false;" class="btn btn-ghost" style="padding:4px 8px;margin-left:4px;text-decoration:none" title="Open file"><i class="ti ti-external-link"></i></a>`:''}
+          ${p.kind==='final'?'':`<select onchange="setFileLabel('${f.id}',this.value)" class="field-select" style="width:128px;padding:4px 6px;font-size:11px" title="Correct the file type — it's renamed to match">${labelOpts(f)}</select>`}
+          ${hasURL?`<button class="btn btn-ghost" style="padding:4px 8px;margin-left:4px" onclick="openAIFile('${f.id}')" title="Open file"><i class="ti ti-external-link"></i></button>`:''}
           <button class="btn btn-ghost" style="padding:4px 8px;margin-left:4px" onclick="deleteFile('${f.id}')" title="Remove"><i class="ti ti-trash" style="color:var(--red)"></i></button>
         </div>`;
       }).join(''):'<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px">No files yet</div>'}
       </div>
-      ${hubReady?`<div class="drop-zone">
-        <input type="file" accept=".pdf,.doc,.docx,.xlsx,.png,.jpg" onchange="handleFileUpload(event)">
-        <i class="ti ti-upload" style="font-size:22px;color:var(--text3);display:block;margin-bottom:6px;pointer-events:none"></i>
-        <div style="font-size:12px;color:var(--text3);pointer-events:none">Click or drop to upload PDF · DOCX · XLSX · Images</div>
-        <div style="font-size:11px;color:var(--text3);margin-top:3px;pointer-events:none">Saved to AI Hub on SharePoint</div>
-      </div>`:`<div class="drop-zone" style="cursor:default">
-        <i class="ti ti-folder-off" style="font-size:22px;color:var(--text3);display:block;margin-bottom:6px"></i>
-        <div style="font-size:12px;color:var(--text3);margin-bottom:8px">${hubHandle?'Reconnect the AI Hub folder to upload':'Connect the AI Hub folder to upload'}</div>
-        <button class="btn btn-primary btn-sm" onclick="${hubHandle?'hubReconnect()':'hubPick()'}"><i class="ti ti-plug-connected"></i> ${hubHandle?'Reconnect AI Hub':'Connect AI Hub'}</button>
-      </div>`}`;
+      ${upload}`;
 
   }else if(CP.tab==='checklist'){
+
     const ITEMS=[['layout','Page layout & structure'],['branding','Correct branding & logo'],['hardware','Hardware section completeness'],['assembly','Assembly stages accuracy'],['warnings','Safety warnings & symbols'],['formatting','Text formatting & typography'],['translations','Translation accuracy']];
     const cl=a.checklist||{};
     const vals=ITEMS.map(([k])=>cl[k]).filter(v=>v);
@@ -1980,90 +2091,190 @@ async function deleteTLEntry(id){
   }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
 }
 
-let _uploadInProgress=false;
-async function handleFileUpload(event){
-  const file=event.target.files[0];if(!file)return;
-  // Prevent duplicate uploads if the handler fires twice (e.g. slow UI re-render)
-  if(_uploadInProgress){event.target.value='';return;}
-  _uploadInProgress=true;
-  const inputEl=event.target;
-  inputEl.disabled=true; // disable so re-clicking mid-upload is impossible
-  const maxMB=50;if(file.size>maxMB*1024*1024){showToast('File too large (max 50MB)','ti-alert-circle',true);_uploadInProgress=false;inputEl.disabled=false;inputEl.value='';return;}
-  if(!CP.ai||!CP.ai.id){showToast('No AI selected','ti-alert-circle',true);_uploadInProgress=false;inputEl.disabled=false;inputEl.value='';return;}
-  if(!hubReady){showToast('Connect the AI Hub folder first','ti-alert-circle',true);_uploadInProgress=false;inputEl.disabled=false;inputEl.value='';return;}
-  setSS('busy','Uploading…');
-  showToast('Uploading '+file.name+'…','ti-upload');
-  try{
-    const spPath=await uploadFileToHub(file,CP.ai);
-    const savedName=baseOf(spPath);
-    const sizeMB=(file.size/1024/1024).toFixed(1)+' MB';
-    const entry={ai_id:CP.ai.id,name:savedName,type:savedName.split('.').pop().toLowerCase()||'pdf',size:sizeMB,date:today(),label:'',storage_path:'',sp_path:spPath,score:null};
-    const res=await sbPost('ai_files',entry);
-    if(res&&res[0]){CP.ai.files.push({...entry,id:res[0].id});recentUploads.set(res[0].id,{file,t:Date.now()});}
-    setSS('ok','Uploaded');renderTab();
-    showToast(savedName+' saved to AI Hub','ti-check');
-  }catch(e){
-    setSS('err','Upload failed');
-    const msg=e.message||'Unknown error';
-    if(/NotAllowed|permission/i.test(msg)){hubReady=false;hubSetUI();showToast('AI Hub access lost — click AI Hub to reconnect','ti-alert-circle',true);}
-    else showToast('Upload error: '+msg.slice(0,60),'ti-alert-circle',true);
-    console.error('Upload error:',e);
-  }
-  inputEl.value='';
-  inputEl.disabled=false;
-  _uploadInProgress=false;
+/* ══ FILES: upload, rename, label, delete ══ */
+const fileExt=n=>{const i=(n||'').lastIndexOf('.');return i>0?n.slice(i).toLowerCase():'';};
+function aiTitle(ai){return spClean(ai.description);}
+function nameFor(ai,label,currentName){
+  const p=parseLabel(label),t=aiTitle(ai),ext=fileExt(currentName);
+  if(p.kind==='draft')return`${t} - Draft ${p.n}${ext}`;
+  if(p.kind==='amend'&&p.n)return`${t} - Draft ${p.n} - LS Amendment${ext}`;
+  if(p.kind==='final'){const n=draftNumFromName(currentName);return`${t}${n?' - Draft '+n:''} - FINAL${ext}`;}
+  return spClean(currentName);
+}
+let _busy=0; // pauses auto-refresh while files are being written
+async function withBusy(fn){_busy++;try{return await fn();}finally{_busy--;}}
+
+// Rename a tracked file in AI Hub + Supabase. Returns true if renamed on disk.
+async function renameTrackedFile(f,newName){
+  if(!f.sp_path||baseOf(f.sp_path)===newName)return false;
+  if(!hubReady)return false;
+  const dir=await hubTryDir(dirOf(f.sp_path));if(!dir)return false;
+  let file;try{file=await(await dir.getFileHandle(baseOf(f.sp_path))).getFile();}catch(e){return false;}
+  const n=await hubUniqueName(dir,newName);
+  await hubWrite(dir,n,file);
+  try{await dir.removeEntry(baseOf(f.sp_path));}catch(e){console.warn('old file not removed',e);}
+  const np=dirOf(f.sp_path)+'/'+n;
+  await sbPatch('ai_files',f.id,{name:n,sp_path:np});f.name=n;f.sp_path=np;
+  return true;
 }
 
+async function uploadToAI(fileList,kind){
+  const ai=CP.ai,sup=CP.sup;if(!ai)return;
+  const files=[...fileList].filter(Boolean);if(!files.length)return;
+  if(!hubReady){showToast('Connect the AI Hub folder first','ti-alert-circle',true);return;}
+  if(ai.status===ST_DONE){showToast('This AI is Completed — click Reopen first','ti-alert-circle',true);return;}
+  const big=files.find(f=>f.size>50*1024*1024);if(big){showToast(big.name+' is over 50MB','ti-alert-circle',true);return;}
+  let n,label;
+  if(kind==='draft'){
+    const inp=document.getElementById('dz-draft-no');n=parseInt(inp&&inp.value)||nextDraftNumber(ai);label='d'+n;
+  }else{
+    n=aiState(ai).N;
+    if(!n){showToast('Upload the supplier draft first','ti-alert-circle',true);return;}
+    label='a'+n;
+  }
+  await withBusy(async()=>{
+    setSS('busy','Uploading…');showToast('Uploading '+files.length+' file(s)…','ti-upload');
+    const saved=[];
+    try{
+      const folder=aiFolder(ai);const dir=await hubDir(folder,true);
+      for(const file of files){
+        const name=await hubUniqueName(dir,nameFor(ai,label,file.name));
+        await hubWrite(dir,name,file);
+        const entry={ai_id:ai.id,name,type:(fileExt(name).slice(1)||'pdf'),size:(file.size/1024/1024).toFixed(1)+' MB',date:today(),label,storage_path:'',sp_path:folder+'/'+name,score:null};
+        const res=await sbPost('ai_files',entry);
+        if(res&&res[0]){const rec={...entry,id:res[0].id,created_at:res[0].created_at||new Date().toISOString()};ai.files.push(rec);recentUploads.set(rec.id,{file,t:Date.now()});saved.push(name);}
+      }
+      const what=kind==='draft'?`Draft ${n} received from supplier`:`LS Amendment for Draft ${n} uploaded`;
+      const changed=await syncStatus(ai,sup,what);
+      if(!changed)await addTimeline(ai,what+' — '+saved.join(', '));
+      setSS('ok','Uploaded');
+      showToast(saved.length===1?`Saved as ${saved[0]}`:`${saved.length} files saved`,'ti-check');
+    }catch(e){
+      setSS('err','Upload failed');console.error('Upload error:',e);
+      if(/NotAllowed|permission/i.test(e.message||'')){hubReady=false;hubSetUI();showToast('AI Hub access lost — click AI Hub to reconnect','ti-alert-circle',true);}
+      else showToast('Upload error: '+(e.message||'').slice(0,60),'ti-alert-circle',true);
+    }
+  });
+  afterFileChange();
+}
+function afterFileChange(){
+  if(!CP.ai)return;
+  renderPanel();updateChaseBadge();
+  if(currentView==='detail'&&detailSupId)openSupplier(detailSupId);
+  else if(currentView==='ai-overview')renderGlobalAIs();
+  else if(currentView==='overview')renderOverview();
+  if(document.getElementById('chase-panel-overlay').classList.contains('open'))renderChaseList();
+}
+
+// Drop-zone handlers (drag an attachment straight out of Outlook)
+function dzOver(e){e.preventDefault();e.stopPropagation();e.currentTarget.classList.add('over');}
+function dzLeave(e){e.currentTarget.classList.remove('over');}
+function dzDrop(e,kind){
+  e.preventDefault();e.stopPropagation();e.currentTarget.classList.remove('over');
+  const fl=e.dataTransfer&&e.dataTransfer.files;
+  if(!fl||!fl.length){showToast('No file found in that drop — save the attachment first, then drag it in','ti-alert-circle',true);return;}
+  uploadToAI(fl,kind);
+}
+function dzPick(kind){const i=document.getElementById('dz-input-'+kind);if(i){i.value='';i.click();}}
+// Stop a stray drop elsewhere from navigating away from the tracker
+window.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});
+window.addEventListener('drop',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});
+
 async function setFileLabel(fid,label){
-  const f=CP.ai.files.find(x=>x.id===fid);if(!f)return;f.label=label;
-  try{
-    await sbPatch('ai_files',fid,{label});
-    setSS('ok','Saved');
-    // Auto-update status based on new file label if AI is in an awaiting state
-    await autoUpdateStatusFromFiles(CP.ai,CP.sup);
-    renderTab();renderPanel();
-    updateChaseBadge();
-    if(currentView==='detail')openSupplier(CP.sup.id);
-    showToast('Label set'+(label?' — checking status…':''),'ti-tag');
-  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+  const ai=CP.ai,sup=CP.sup;const f=ai.files.find(x=>x.id===fid);if(!f)return;
+  await withBusy(async()=>{
+    try{
+      setSS('busy','Saving…');
+      await sbPatch('ai_files',fid,{label});f.label=label;
+      let renamed=false;
+      if(parseLabel(label).kind!=='none'){try{renamed=await renameTrackedFile(f,nameFor(ai,label,f.name));}catch(e){console.warn('rename',e);}}
+      await syncStatus(ai,sup,`File set as ${labelText(label)}`);
+      setSS('ok','Saved');
+      showToast(renamed?'Renamed to '+f.name:'Label saved'+(f.sp_path&&!hubReady?' (connect AI Hub to rename the file)':''),'ti-tag');
+    }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+  });
+  afterFileChange();
 }
 
 async function deleteFile(fid){
-  const df=CP.ai.files.find(x=>x.id===fid);
-  const where=df&&df.sp_path?(hubReady?'\n\nIt will also be deleted from the AI Hub folder.':'\n\nAI Hub isn\'t connected, so the file will stay in the folder.'):'';
-  if(!confirm('Remove this file?'+where))return;
-  try{
-    if(df&&df.sp_path&&hubReady){
-      try{const d=await hubTryDir(dirOf(df.sp_path));if(d)await d.removeEntry(baseOf(df.sp_path));}catch(e){if(e.name!=='NotFoundError')console.warn('AI Hub delete:',e);}
-    }
-    if(df&&df.storage_path)sbStorageDel(df.storage_path);
-    await sbDel('ai_files',fid);
-    CP.ai.files=CP.ai.files.filter(f=>f.id!==fid);
-    // Re-evaluate status after file removal (e.g. deleting LSA should revert Send to Factory)
-    await autoUpdateStatusFromFiles(CP.ai,CP.sup);
-    setSS('ok','Deleted');renderTab();renderPanel();
-    updateChaseBadge();
-    if(currentView==='detail')openSupplier(CP.sup.id);
-    showToast('File removed','ti-trash');
-  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+  const ai=CP.ai,sup=CP.sup;const df=ai.files.find(x=>x.id===fid);if(!df)return;
+  const where=df.sp_path?(hubReady?'\n\nIt will also be deleted from the AI Hub folder.':'\n\nAI Hub isn\'t connected, so the file will stay in the folder.'):'';
+  if(!confirm('Remove '+df.name+'?'+where))return;
+  await withBusy(async()=>{
+    try{
+      if(df.sp_path&&hubReady){
+        try{const d=await hubTryDir(dirOf(df.sp_path));if(d)await d.removeEntry(baseOf(df.sp_path));}catch(e){if(e.name!=='NotFoundError')console.warn('AI Hub delete:',e);}
+      }
+      if(df.storage_path)sbStorageDel(df.storage_path);
+      await sbDel('ai_files',fid);
+      ai.files=ai.files.filter(f=>f.id!==fid);
+      const p=parseLabel(df.label);
+      // If the last draft was removed, go back to waiting for that draft
+      const fb=p.kind==='draft'&&!aiState(ai).hasDrafts?awaitingStatus(p.n):undefined;
+      await syncStatus(ai,sup,`${df.name} removed`,fb);
+      setSS('ok','Deleted');showToast('File removed','ti-trash');
+    }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+  });
+  afterFileChange();
 }
 
-async function updateAIStatus(){
-  const a=CP.ai,s=CP.sup;
-  const opts=ALL_STATUSES;
-  const cur=opts.indexOf(a.status)+1;
-  const menu=opts.map((o,i)=>`${i+1}. ${o}`).join('\n');
-  const sel=prompt(`Update status for:\n${a.description}\n\n${menu}\n\nEnter number (current: ${cur}):`);
-  if(!sel)return;
-  const idx=parseInt(sel)-1;if(isNaN(idx)||!opts[idx]){showToast('Invalid','ti-x',true);return;}
+// Manual status — only for AIs with no draft files (older AIs tracked before uploads)
+async function setManualStatus(st){
+  const a=CP.ai,s=CP.sup;if(!st||st===a.status)return;
   setSS('busy','Saving…');
-  try{
-    await applyNewStatus(a,s,opts[idx],'Status manually set to: '+opts[idx]);
-    setSS('ok','Saved');renderPanel();
-    if(currentView==='detail')openSupplier(s.id);
-    if(currentView==='ai-overview')renderGlobalAIs();
-    showToast('Status: '+opts[idx],'ti-check');
-  }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+  try{await setAIState(a,s,st,'Status manually set to: '+st);setSS('ok','Saved');showToast('Status: '+st,'ti-check');}
+  catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+  afterFileChange();
+}
+function updateAIStatus(){CP.tab='overview';renderPanel();}
+
+/* ══ COMPLETE / REOPEN ══ */
+function openCompleteModal(){
+  const a=CP.ai;
+  const cands=(a.files||[]).filter(f=>parseLabel(f.label).kind==='draft').sort((x,y)=>fileDraftNo(y)-fileDraftNo(x)||(y.created_at||'').localeCompare(x.created_at||''));
+  const body=document.getElementById('complete-modal-body');
+  body.innerHTML=`<p style="font-size:12px;color:var(--text3);margin-bottom:12px;line-height:1.5">Choose the approved draft. It's renamed <em>${htmlEsc(aiTitle(a))} - Draft N - FINAL</em>, and the whole product folder moves to <em>${STAGE_DONE}</em> in AI Hub.</p>
+    ${cands.map((f,i)=>`<label style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;cursor:pointer;font-size:12px;color:var(--text1)">
+      <input type="radio" name="final-file" value="${f.id}"${i===0?' checked':''}> ${htmlEsc(f.name)}</label>`).join('')}
+    <label style="display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:12px;color:var(--text3);cursor:pointer">
+      <input type="radio" name="final-file" value=""${cands.length?'':' checked'}> Complete without marking a file</label>
+    ${!hubReady&&cands.length?`<div style="font-size:11px;color:var(--amber);margin-top:6px">AI Hub isn't connected — the file label will update but it won't be renamed or moved until you reconnect.</div>`:''}`;
+  openModal('modal-complete');
+}
+async function doComplete(){
+  const a=CP.ai,s=CP.sup;
+  const fid=(document.querySelector('input[name="final-file"]:checked')||{}).value||'';
+  const btn=document.getElementById('complete-btn');btn.disabled=true;
+  await withBusy(async()=>{
+    try{
+      setSS('busy','Saving…');
+      if(fid){
+        const f=a.files.find(x=>x.id===fid);
+        if(f){await sbPatch('ai_files',f.id,{label:'final'});f.label='final';try{await renameTrackedFile(f,nameFor(a,'final',f.name));}catch(e){console.warn(e);}}
+      }
+      await setAIState(a,s,ST_DONE,'Marked Completed'+(fid?' — final: '+(a.files.find(x=>x.id===fid)||{}).name:''));
+      closeModal('modal-complete');setSS('ok','Saved');showToast('Completed — moving to '+STAGE_DONE,'ti-circle-check');
+    }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+  });
+  btn.disabled=false;afterFileChange();
+}
+async function reopenAI(){
+  const a=CP.ai,s=CP.sup;
+  if(!confirm('Reopen '+a.description+'?\n\nThe FINAL file goes back to a normal draft and the folder moves back to '+STAGE_WIP+'.'))return;
+  await withBusy(async()=>{
+    try{
+      setSS('busy','Saving…');
+      for(const f of a.files.filter(x=>x.label==='final')){
+        const n=draftNumFromName(f.name)||(aiState(a).N||1);const lbl='d'+n;
+        await sbPatch('ai_files',f.id,{label:lbl});f.label=lbl;
+        try{await renameTrackedFile(f,nameFor(a,lbl,f.name));}catch(e){console.warn(e);}
+      }
+      const prev=a.status;a.status='';
+      try{await setAIState(a,s,deriveStatus(a),'Reopened');}catch(e){a.status=prev;throw e;}
+      setSS('ok','Saved');showToast('Reopened: '+a.status,'ti-arrow-back-up');
+    }catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,40),'ti-alert-circle',true);}
+  });
+  afterFileChange();
 }
 
 /* ══ SUPPLIER CRUD ══ */
@@ -2125,139 +2336,117 @@ async function saveNewAI(){
 }
 
 /* ══ SEND AMENDMENTS PANEL ══ */
-// localStorage removed — Supabase timeline is the sole source of truth
-
+const _dragCache=new Map(); // fileId -> {file,url} read from AI Hub so drags are instant
 function getChaseItems(){
   const items=[];
-  DB.suppliers.forEach(sup=>{
-    sup.ais.forEach(ai=>{
-      if(ai.status!=='Send to Factory') return;
-      const files=ai.files||[];
-      const lsaFile=[...files].reverse().find(f=>f.label==='lsa');
-      items.push({ai,sup,lsaFile:lsaFile||null});
-    });
-  });
+  DB.suppliers.forEach(sup=>sup.ais.forEach(ai=>{
+    if(ai.status===ST_DONE)return;
+    const st=aiState(ai);
+    if(isSendStatus(ai.status)||st.unsent.length)items.push({ai,sup,files:st.unsent,N:st.N});
+  }));
   return items;
 }
-
 function updateChaseBadge(){
   const n=getChaseItems().length;
   const badge=document.getElementById('chase-count');
   if(badge){badge.textContent=n;badge.style.display=n>0?'flex':'none';}
 }
+function openChasePanel(){document.getElementById('chase-panel-overlay').classList.add('open');renderChaseList();}
+function closeChasePanel(){document.getElementById('chase-panel-overlay').classList.remove('open');}
 
-function openChasePanel(){
-  document.getElementById('chase-panel-overlay').classList.add('open');
-  renderChaseList();
+const MIME={'.pdf':'application/pdf','.doc':'application/msword','.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','.xlsx':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg'};
+function spDownloadURL(rel){return SP_SITE+'/_layouts/15/download.aspx?SourceUrl='+encodeURIComponent(HUB_ROOT+'/'+rel);}
+async function hubReadFile(rel){const d=await hubDir(dirOf(rel),false);return(await d.getFileHandle(baseOf(rel))).getFile();}
+async function prefetchDrag(f){
+  if(_dragCache.has(f.id)||!f.sp_path)return;
+  const r=recentUploads.get(f.id);
+  try{
+    const file=r?r.file:(hubReady?await hubReadFile(f.sp_path):null);if(!file)return;
+    const named=new File([file],f.name,{type:file.type||MIME[fileExt(f.name)]||'application/octet-stream'});
+    _dragCache.set(f.id,{file:named,url:URL.createObjectURL(named)});
+  }catch(e){}
 }
-function closeChasePanel(){
-  document.getElementById('chase-panel-overlay').classList.remove('open');
+function amendDragStart(e,fid){
+  const f=findFileById(fid);if(!f)return;
+  const c=_dragCache.get(fid);
+  const mime=(c&&c.file.type)||MIME[fileExt(f.name)]||'application/octet-stream';
+  const url=c?c.url:spDownloadURL(f.sp_path);
+  e.dataTransfer.effectAllowed='copy';
+  try{e.dataTransfer.setData('DownloadURL',`${mime}:${f.name}:${url}`);}catch(_){}
+  if(c){try{e.dataTransfer.items.add(c.file);}catch(_){}}
+}
+async function downloadAIFile(fid){
+  const f=findFileById(fid);if(!f)return;
+  await prefetchDrag(f);const c=_dragCache.get(fid);
+  const a=document.createElement('a');a.href=c?c.url:spDownloadURL(f.sp_path);a.download=f.name;a.target='_blank';document.body.appendChild(a);a.click();a.remove();
 }
 
 function renderChaseList(){
-  const items=getChaseItems();
+  const items=getChaseItems().sort((a,b)=>a.sup.name.localeCompare(b.sup.name)||a.ai.description.localeCompare(b.ai.description));
   const el=document.getElementById('chase-list');
   const summary=document.getElementById('chase-summary');
-  if(summary) summary.textContent=`${items.length} AI${items.length!==1?'s':''} outstanding — tick each when sent`;
+  if(summary)summary.textContent=`${items.length} AI${items.length!==1?'s':''} to send — drag the files into your Outlook email, then tick sent`;
   if(!items.length){
     el.innerHTML=`<div style="text-align:center;padding:40px;color:var(--text3)">
       <i class="ti ti-check" style="font-size:32px;display:block;margin-bottom:10px;color:var(--green)"></i>
       <div style="font-size:14px;font-weight:600;color:var(--text1);margin-bottom:4px">All clear</div>
-      <div style="font-size:12px">No AIs are currently waiting to send amendments.</div>
-    </div>`;return;
+      <div style="font-size:12px">No LS amendments waiting to be sent.</div></div>`;return;
   }
-  items.sort((a,b)=>a.sup.name.localeCompare(b.sup.name));
-  el.innerHTML=items.map(({ai,sup,lsaFile})=>{
-    const nextStatus=computeNextAwaitingFromFiles(ai.files);
-    return`<div class="chase-item" id="chase-item-${ai.id}">
-      <div style="display:flex;align-items:flex-start;gap:12px">
-        <button class="chase-tick" type="button" id="tick-${ai.id}"
-          onclick="event.stopPropagation();toggleChaseSent('${ai.id}','${sup.id}')"
-          title="Mark as sent — advances to ${nextStatus}"
-          style="border:none;background:none;padding:0;cursor:pointer">
-        </button>
-        <div style="flex:1;min-width:0">
-          <div style="font-size:13px;font-weight:600;color:var(--text1);margin-bottom:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"
-            title="${htmlEsc(ai.description)}">${ai.description}</div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:6px">
-            <span><i class="ti ti-user" style="margin-right:3px"></i>${sup.contact||sup.name}</span>
-            <span><i class="ti ti-file-description" style="margin-right:3px"></i>LS Amendment ${lsaFile?fmtDate(lsaFile.date):'—'}</span>
-          </div>
-          <div style="font-size:11px;color:var(--text3);background:var(--bg3);padding:5px 8px;border-radius:6px;border-left:2px solid var(--amber)">
-            Send LS Amendment to Supplier
-          </div>
-          <div style="font-size:10px;color:var(--text3);margin-top:5px;font-family:'DM Mono',monospace">
-            Tick when sent → status advances to <em>${nextStatus}</em>
-          </div>
+  el.innerHTML=items.map(({ai,sup,files,N})=>`<div class="chase-item" id="chase-item-${ai.id}">
+    <div style="display:flex;align-items:flex-start;gap:12px">
+      <button class="chase-tick" type="button" id="tick-${ai.id}" onclick="event.stopPropagation();toggleChaseSent('${ai.id}','${sup.id}')" title="Mark as sent — then awaiting Draft ${N+1}" style="background:none;padding:0;cursor:pointer"></button>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:600;color:var(--text1);margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${htmlEsc(ai.description)}">${htmlEsc(ai.description)}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-bottom:8px">
+          <span><i class="ti ti-building-factory" style="margin-right:3px"></i>${htmlEsc(sup.name)}</span>
+          ${sup.email&&sup.email!=='—'?`<span style="cursor:pointer" onclick="navigator.clipboard.writeText('${htmlEsc(sup.email)}');showToast('Email copied','ti-copy')" title="Copy email"><i class="ti ti-mail" style="margin-right:3px"></i>${htmlEsc(sup.email)} <i class="ti ti-copy"></i></span>`:''}
+          <span>Draft ${N} amendment</span>
         </div>
-        <button class="btn btn-ghost btn-sm" style="flex-shrink:0" onclick="openAIFromChase('${ai.id}','${sup.id}')" title="Open AI detail">
-          <i class="ti ti-external-link"></i>
-        </button>
+        ${files.length?files.map(f=>`<div class="drag-chip" draggable="true" ondragstart="amendDragStart(event,'${f.id}')" title="Drag into an Outlook email">
+          <i class="ti ti-grip-vertical" style="color:var(--text3)"></i><i class="ti ti-file-type-pdf" style="color:#c084fc"></i>
+          <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${htmlEsc(f.name)}</span>
+          <button class="btn btn-ghost btn-sm" style="padding:3px 7px" onclick="openAIFile('${f.id}')" title="Open"><i class="ti ti-external-link"></i></button>
+          <button class="btn btn-ghost btn-sm" style="padding:3px 7px" onclick="downloadAIFile('${f.id}')" title="Download"><i class="ti ti-download"></i></button>
+        </div>`).join(''):`<div style="font-size:11px;color:var(--amber)">No LS amendment file on this card — open it and upload the amendment.</div>`}
+        <div style="font-size:10px;color:var(--text3);margin-top:6px;font-family:'DM Mono',monospace">Tick when sent → <em>${awaitingStatus(N+1)}</em></div>
       </div>
-    </div>`;
-  }).join('');
+      <button class="btn btn-ghost btn-sm" style="flex-shrink:0" onclick="openAIFromChase('${ai.id}','${sup.id}')" title="Open item card"><i class="ti ti-layout-sidebar-right"></i></button>
+    </div></div>`).join('');
+  items.forEach(it=>it.files.forEach(f=>prefetchDrag(f)));
 }
+function openAIFromChase(aiId,supId){closeChasePanel();openAIPanel(aiId,supId);}
 
-function openAIFromChase(aiId,supId){
-  // Close chase panel, open AI panel
-  closeChasePanel();
-  openAIPanel(aiId,supId);
+async function markAmendmentSent(ai,sup){
+  const st=aiState(ai);
+  for(const f of st.unsent){const l='a'+st.N+'s';await sbPatch('ai_files',f.id,{label:l});f.label=l;}
+  await addTimeline(ai,`${SENT_MARKER} — Draft ${st.N} amendment`);
+  // No amendment file but status says send (older data): still move on to the next draft
+  await setAIState(ai,sup,st.unsent.length?deriveStatus(ai):awaitingStatus(st.N+1),`LS amendment sent → ${st.unsent.length?deriveStatus(ai):awaitingStatus(st.N+1)}`);
 }
-
 async function toggleChaseSent(aiId,supId){
-  const sup=DB.suppliers.find(x=>x.id===supId);
-  const ai=sup&&sup.ais.find(x=>x.id===aiId);
-  if(!ai||!sup){showToast('Could not find AI — try refreshing','ti-alert-circle',true);return;}
+  const sup=DB.suppliers.find(x=>x.id===supId);const ai=sup&&sup.ais.find(x=>x.id===aiId);
+  if(!ai){showToast('Could not find AI — try refreshing','ti-alert-circle',true);return;}
   const tickEl=document.getElementById('tick-'+aiId);
-  if(tickEl)tickEl.innerHTML='<i class="ti ti-loader-2" style="font-size:11px;color:var(--text3);animation:spin .7s linear infinite"></i>';
+  if(tickEl){tickEl.disabled=true;tickEl.innerHTML='<i class="ti ti-loader-2" style="font-size:11px;color:var(--text3);animation:spin .7s linear infinite"></i>';}
   setSS('busy','Saving…');
-  try{
-    const nextStatus=computeNextAwaitingFromFiles(ai.files);
-    await sbPatch('ais',ai.id,{status:nextStatus,last_action:today()});
-    ai.status=nextStatus;ai.last_action=today();
-    const markerAction=SENT_MARKER+' — '+nextStatus;
-    const res=await sbPost('ai_timeline',{ai_id:ai.id,action:markerAction,date:today()});
-    if(res&&res[0])ai.timeline.unshift({id:res[0].id,action:markerAction,date:today()});
-    await sbPatch('suppliers',sup.id,{last_update:today()});sup.lastUpdate=today();
-    setSS('ok','Saved');
-    showToast(ai.description.slice(0,28)+' → '+nextStatus,'ti-check');
-  }catch(e){
-    setSS('err','Error');
-    showToast('Error: '+e.message.slice(0,50),'ti-alert-circle',true);
-  }
-  updateChaseBadge();
-  renderChaseList();
-  if(currentView==='detail')openSupplier(supId);
+  await withBusy(async()=>{
+    try{await markAmendmentSent(ai,sup);setSS('ok','Saved');showToast(ai.description.slice(0,28)+' → '+ai.status,'ti-check');}
+    catch(e){setSS('err','Error');showToast('Error: '+e.message.slice(0,50),'ti-alert-circle',true);}
+  });
+  updateChaseBadge();renderChaseList();rerenderAfterBulk();
+}
+async function markAllChaseSent(){
+  const items=getChaseItems();if(!items.length)return;
+  if(!confirm(`Mark all ${items.length} amendments as sent?`))return;
+  setSS('busy','Saving…');
+  await withBusy(async()=>{for(const{ai,sup}of items){try{await markAmendmentSent(ai,sup);}catch(e){console.error('markAll',ai.id,e);}}});
+  setSS('ok','Saved');updateChaseBadge();renderChaseList();rerenderAfterBulk();
+  showToast('All amendments marked as sent','ti-checks');
+}
+function rerenderAfterBulk(){
+  if(currentView==='detail'&&detailSupId)openSupplier(detailSupId);
   else if(currentView==='ai-overview')renderGlobalAIs();
   else if(currentView==='overview')renderOverview();
-}
-
-async function markAllChaseSent(){
-  const items=getChaseItems();
-  if(!items.length)return;
-  setSS('busy','Saving…');
-  const updatedSups=new Set();
-  for(const {ai,sup} of items){
-    try{
-      const nextStatus=computeNextAwaitingFromFiles(ai.files);
-      await sbPatch('ais',ai.id,{status:nextStatus,last_action:today()});
-      ai.status=nextStatus;ai.last_action=today();
-      const markerAction=SENT_MARKER+' — '+nextStatus;
-      const res=await sbPost('ai_timeline',{ai_id:ai.id,action:markerAction,date:today()});
-      if(res&&res[0])ai.timeline.unshift({id:res[0].id,action:markerAction,date:today()});
-      updatedSups.add(sup);
-    }catch(e){console.error('markAll error',ai.id,e);}
-  }
-  for(const sup of updatedSups){
-    try{await sbPatch('suppliers',sup.id,{last_update:today()});sup.lastUpdate=today();}catch(e){}
-  }
-  setSS('ok','Saved');
-  updateChaseBadge();
-  renderChaseList();
-  if(currentView==='detail'&&CP.sup) openSupplier(CP.sup.id);
-  else if(currentView==='ai-overview') renderGlobalAIs();
-  else if(currentView==='overview') renderOverview();
-  showToast('All amendments marked as sent','ti-checks');
 }
 
 /* ══ DELETE ══ */
@@ -2305,17 +2494,18 @@ function renderACharts(view){
   const el=document.getElementById('a-charts');if(!el)return;
   const sups=view==='all'?DB.suppliers:[DB.suppliers.find(s=>s.id===view)].filter(Boolean);
   const allAIs=sups.flatMap(s=>s.ais);const total=allAIs.length||1;
-  const awaiting=allAIs.filter(a=>AWAITING_STATUSES.includes(a.status)).length;
+  const awaiting=allAIs.filter(a=>isAwaiting(a.status)).length;
   const review=allAIs.filter(a=>a.status==='Pending Review').length;
   const completed=allAIs.filter(a=>a.status==='Completed').length;
-  const pieData=[{label:'Awaiting Draft',val:awaiting,color:'var(--red)'},{label:'Pending Review',val:review,color:'var(--blue)'},{label:'Completed',val:completed,color:'var(--green)'}];
-  const maxAwt=Math.max(...DB.suppliers.map(s=>s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length),1);
+  const sendN=allAIs.filter(a=>isSendStatus(a.status)).length;
+  const pieData=[{label:'Awaiting Draft',val:awaiting,color:'var(--red)'},{label:'Pending Review',val:review,color:'var(--blue)'},{label:'Send Amendment',val:sendN,color:'var(--purple)'},{label:'Completed',val:completed,color:'var(--green)'}];
+  const maxAwt=Math.max(...DB.suppliers.map(s=>s.ais.filter(a=>isAwaiting(a.status)).length),1);
   el.innerHTML=`
   <div class="chart-card" style="grid-column:span 2">
     <div class="chart-title">Completion Rate per Supplier</div>
     <div class="chart-sub">${view==='all'?'All suppliers':'Selected supplier'} · green = % completed</div>
     <div>${sups.map(s=>{
-      const pct=supPct(s);const done=s.ais.filter(a=>a.status==='Completed').length;const rev=s.ais.filter(a=>a.status==='Pending Review').length;const awt=s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length;
+      const pct=supPct(s);const done=s.ais.filter(a=>a.status==='Completed').length;const rev=s.ais.filter(a=>a.status==='Pending Review').length;const awt=s.ais.filter(a=>isAwaiting(a.status)).length;
       return`<div class="bar-row">
         <div class="bar-label" title="${s.name}">${s.name}</div>
         <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--green)"></div></div>
@@ -2339,12 +2529,12 @@ function renderACharts(view){
   <div class="chart-card">
     <div class="chart-title">Awaiting Draft per Supplier</div>
     <div class="chart-sub">AIs still outstanding</div>
-    ${sups.map(s=>{const n=s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length;return`<div class="bar-row"><div class="bar-label" title="${s.name}">${s.name}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(n/maxAwt*100)}%;background:var(--red)"></div></div><div class="bar-val">${n}</div></div>`;}).join('')}
+    ${sups.map(s=>{const n=s.ais.filter(a=>isAwaiting(a.status)).length;return`<div class="bar-row"><div class="bar-label" title="${s.name}">${s.name}</div><div class="bar-track"><div class="bar-fill" style="width:${Math.round(n/maxAwt*100)}%;background:var(--red)"></div></div><div class="bar-val">${n}</div></div>`;}).join('')}
   </div>
   <div class="chart-card">
     <div class="chart-title">Per-Supplier Status Breakdown</div>
     <div class="chart-sub">Stacked distribution</div>
-    ${sups.map(s=>{const n=s.ais.length||1;const cP=Math.round(s.ais.filter(a=>a.status==='Completed').length/n*100);const rP=Math.round(s.ais.filter(a=>a.status==='Pending Review').length/n*100);const aP=Math.round(s.ais.filter(a=>AWAITING_STATUSES.includes(a.status)).length/n*100);
+    ${sups.map(s=>{const n=s.ais.length||1;const cP=Math.round(s.ais.filter(a=>a.status==='Completed').length/n*100);const rP=Math.round(s.ais.filter(a=>a.status==='Pending Review').length/n*100);const aP=Math.round(s.ais.filter(a=>isAwaiting(a.status)).length/n*100);
       return`<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:11px;font-weight:600;color:var(--text1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:140px">${s.name}</span><span style="font-size:10px;color:var(--text3);font-family:'DM Mono',monospace">${s.ais.length}</span></div>
       <div style="height:10px;background:var(--bg4);border-radius:5px;overflow:hidden;display:flex">
         <div style="width:${cP}%;background:var(--green)"></div><div style="width:${rP}%;background:var(--blue)"></div><div style="width:${aP}%;background:var(--red)"></div>
@@ -2383,12 +2573,12 @@ function openModal(id){document.getElementById(id).classList.add('open');}
 function closeModal(id){document.getElementById(id).classList.remove('open');}
 function toggleExportMenu(){document.getElementById('export-menu').classList.toggle('open');}
 document.addEventListener('click',e=>{
-  ['modal-add-sup','modal-edit-sup','modal-add-ai','modal-score'].forEach(id=>{const m=document.getElementById(id);if(m&&m.classList.contains('open')&&e.target===m)closeModal(id);});
+  ['modal-add-sup','modal-edit-sup','modal-add-ai','modal-score','modal-complete','modal-hub'].forEach(id=>{const m=document.getElementById(id);if(m&&m.classList.contains('open')&&e.target===m)closeModal(id);});
   const em=document.getElementById('export-menu');if(em&&em.classList.contains('open')&&!document.getElementById('export-btn').contains(e.target))em.classList.remove('open');
 });
 function showLoading(msg){document.getElementById('loading-text').textContent=msg||'Loading…';document.getElementById('loading-overlay').classList.remove('hidden');}
 function hideLoading(){document.getElementById('loading-overlay').classList.add('hidden');}
-function handleSearch(v){if(currentView==='overview')renderSuppliers();}
+function handleSearch(v){if(currentView==='overview')renderSuppliers();else if(currentView==='ai-overview'){const g=document.getElementById('ai-global-search');if(g){g.value=v;renderGlobalAIs();}}}
 
 /* ══ THEME ══ */
 function toggleTheme(){const cur=document.body.getAttribute('data-theme');if(cur==='light'){document.body.removeAttribute('data-theme');localStorage.setItem('ai-theme','dark');}else{document.body.setAttribute('data-theme','light');localStorage.setItem('ai-theme','light');}}
